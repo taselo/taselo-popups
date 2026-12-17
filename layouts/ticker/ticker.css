@@ -1,0 +1,32 @@
+/* A bar across the top whose words run from one side to the other. They stop under the pointer, with the
+   pause button, and for who asked their device for less movement. */
+.tsl-here { top: var(--ntc-at, 0px); left: 0; right: 0; }
+body.admin-bar .tsl-here { top: calc(var(--wp-admin--admin-bar--height, 0px) + var(--ntc-at, 0px)); }
+.tsl-here .tsl-ntc__box { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; padding: 10px 56px 10px 16px; text-align: center; }
+.tsl-here .tsl-ntc__pic, .tsl-here .tsl-ntc__video, .tsl-here .tsl-ntc__form { display: none; }
+.tsl-here .tsl-ntc__words { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; }
+.tsl-here .tsl-ntc__title { font-size: 1em; }
+.tsl-here .tsl-ntc__text > * + * { display: none; }
+.tsl-here .tsl-ntc__go { margin: 0; gap: 8px; }
+.tsl-here .tsl-ntc__btn { min-height: 38px; padding: 6px 16px; }
+.tsl-here .tsl-ntc__clock b { padding: 2px 6px; }
+.tsl-here .tsl-ntc__x { top: 50%; translate: 0 -50%; }
+.tsl-here .tsl-ntc__box { flex-wrap: nowrap; justify-content: flex-start; border-radius: 0; padding-inline-start: 8px; transform: translateY(-100%); transition: transform 0.45s var(--ntc-ease); }
+.tsl-here.is-in .tsl-ntc__box { transform: none; }
+.tsl-here .tsl-ntc__words { flex: 1 1 auto; flex-wrap: nowrap; justify-content: flex-start; min-width: 0; }
+.tsl-here .tsl-ntc__title, .tsl-here .tsl-ntc__text { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tsl-here .tsl-ntc__run { display: block; flex: 1 1 auto; min-width: 0; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
+.tsl-here .tsl-ntc__track { display: flex; width: max-content; white-space: nowrap; animation: tsl-ntc-run var(--ntc-speed, 24s) linear infinite; }
+.tsl-here .tsl-ntc__track > span { padding-inline-end: 64px; }
+.tsl-here .tsl-ntc__run:hover .tsl-ntc__track, .tsl-here.is-still .tsl-ntc__track { animation-play-state: paused; }
+.tsl-here .tsl-ntc__pause { display: grid; flex: none; place-items: center; width: 32px; height: 32px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, currentColor 16%, transparent); color: inherit; cursor: pointer; }
+.tsl-here .tsl-ntc__clock { flex: none; }
+/* On a touch screen, as large as the close button. */
+@media (pointer: coarse) { .tsl-here .tsl-ntc__pause { width: 44px; height: 44px; } }
+@keyframes tsl-ntc-run { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+	.tsl-here .tsl-ntc__track { width: auto; white-space: normal; animation: none; }
+	.tsl-here .tsl-ntc__track > span + span, .tsl-here .tsl-ntc__pause { display: none; }
+}
+/* When a bar before it goes, it moves into its place. */
+.tsl-here { transition: top 0.45s var(--ntc-ease); }

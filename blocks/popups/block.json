@@ -1,0 +1,18 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "taselo/popups",
+	"title": "Taselo Popups",
+	"category": "taselo",
+	"description": "A notice of Taselo Popups placed in the page, as a card in the text.",
+	"keywords": [ "taselo", "notice", "announcement", "popup" ],
+	"textdomain": "taselo-popups",
+	"supports": {
+		"html": false,
+		"align": [ "wide", "full" ],
+		"spacing": { "margin": true, "padding": true }
+	},
+	"editorScript": "taselo-popups-block-editor",
+	"viewScript": "taselo-popups-view",
+	"style": [ "taselo-popups-base", "taselo-popups-style" ]
+}

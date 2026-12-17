@@ -1,0 +1,164 @@
+<?php
+/**
+ * The notices on the pages of the site.
+ *
+ * Here the site decides which notices belong to the page (everywhere, the home page, the pages and categories
+ * chosen) and writes them at the foot of the page, hidden. The browser decides the rest (tsl-popups.js): the
+ * day, who is visiting, when it appears, whether it was closed. So a page kept in a cache is still right.
+ *
+ * @package Taselo\Popups
+ */
+
+namespace Taselo\Popups;
+
+defined( 'ABSPATH' ) || exit;
+
+final class Site {
+
+	/** @var array<string, array<string, mixed>>|null The notices of this page. */
+	private ?array $here = null;
+
+	public function __construct( private Plugin $plugin ) {}
+
+	public function register(): void {
+		add_action( 'wp_enqueue_scripts', array( $this, 'files' ) );
+		add_action( 'wp_footer', array( $this, 'write' ), 5 );
+	}
+
+	/** Not in the panel's preview, nor where WordPress shows a page for another reason (embeds, the customizer's frames are fine). */
+	private function wanted(): bool {
+		return ! is_admin() && ! is_embed() && ! is_feed() && ! wp_doing_ajax() && ! isset( $_GET[ Editor::PAGE ] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only says whether this is the preview.
+	}
+
+	/** @return array<string, array<string, mixed>> */
+	private function here(): array {
+		if ( null !== $this->here ) {
+			return $this->here;
+		}
+		$this->here = array();
+		if ( ! $this->wanted() ) {
+			return $this->here;
+		}
+		$today = current_datetime()->format( 'Y-m-d' );
+		foreach ( $this->plugin->store()->on_site() as $id => $data ) {
+			$data = $this->plugin->clean( $data );
+			// A notice whose last day is long gone stays out of the page; the browser checks the days that are close.
+			$over = '' !== $data['to'] && $data['to'] < gmdate( 'Y-m-d', strtotime( $today . ' -1 day' ) );
+			if ( ! $over && self::on_this_page( $data ) ) {
+				$this->here[ $id ] = $data;
+			}
+		}
+		return $this->here;
+	}
+
+	/** Whether a notice belongs to the page being shown. */
+	public static function on_this_page( array $data ): bool {
+		$where = (string) ( $data['where'] ?? 'all' );
+		if ( 'home' === $where ) {
+			return is_front_page();
+		}
+		if ( 'only' !== $where && 'not' !== $where ) {
+			return true;
+		}
+		$hit = false;
+		foreach ( (array) ( $data['places'] ?? array() ) as $place ) {
+			if ( self::is_place( (array) $place ) ) {
+				$hit = true;
+				break;
+			}
+		}
+		return 'only' === $where ? $hit : ! $hit;
+	}
+
+	/** A page, a post or a product, or a category or tag: its own page, and for a category the posts in it. */
+	private static function is_place( array $place ): bool {
+		$id = (int) ( $place['id'] ?? 0 );
+		if ( 'post' === ( $place['kind'] ?? '' ) ) {
+			if ( is_singular() && get_queried_object_id() === $id ) {
+				return true;
+			}
+			if ( is_home() && (int) get_option( 'page_for_posts' ) === $id ) {
+				return true;
+			}
+			return function_exists( 'is_shop' ) && function_exists( 'wc_get_page_id' ) && is_shop() && wc_get_page_id( 'shop' ) === $id;
+		}
+		$term = get_term( $id );
+		if ( ! $term instanceof \WP_Term ) {
+			return false;
+		}
+		if ( ( is_category() || is_tag() || is_tax() ) && get_queried_object_id() === $id ) {
+			return true;
+		}
+		return is_singular() && has_term( $id, $term->taxonomy, get_queried_object_id() );
+	}
+
+	/** The script and the styles, only on the pages that have a notice. */
+	public function files(): void {
+		if ( ! $this->here() ) {
+			return;
+		}
+		wp_enqueue_style( 'taselo-popups-style' );
+		wp_enqueue_script( 'taselo-popups-view' );
+		$this->words();
+		// Only the layouts of this page's notices, on the screens where they have them.
+		$used = array();
+		foreach ( $this->here() as $data ) {
+			foreach ( Plugin::screens( $data ) as $screen => $key ) {
+				$used[ $screen ][] = $key;
+			}
+		}
+		wp_add_inline_style( 'taselo-popups-style', Layouts::css( $used ) );
+	}
+
+	/** The words the script says, in the language of the site. */
+	public function words(): void {
+		static $said = false;
+		if ( $said ) {
+			return;
+		}
+		$said = true;
+		$words = array(
+			'days'  => __( 'days', 'taselo-popups' ),
+			'day'   => __( 'day', 'taselo-popups' ),
+			'stop'  => __( 'Stop the words', 'taselo-popups' ),
+			'play'  => __( 'Let the words run', 'taselo-popups' ),
+			'video' => __( 'Video', 'taselo-popups' ),
+		);
+		wp_add_inline_script( 'taselo-popups-view', 'window.taseloNoticeWords=' . wp_json_encode( $words ) . ';', 'before' );
+	}
+
+	/** What a notice may hold: what a post may, our buttons and drawings, and the fields of a form. */
+	public static function allowed(): array {
+		$any  = array( 'id' => true, 'class' => true, 'style' => true, 'hidden' => true, 'role' => true, 'tabindex' => true, 'title' => true, 'aria-label' => true, 'aria-labelledby' => true, 'aria-hidden' => true, 'aria-pressed' => true, 'aria-describedby' => true, 'aria-live' => true, 'aria-required' => true, 'aria-invalid' => true, 'data-*' => true );
+		$tags = array(
+			'div'      => $any,
+			'span'     => $any,
+			'p'        => $any,
+			'figure'   => $any,
+			'img'      => $any + array( 'src' => true, 'alt' => true, 'loading' => true, 'decoding' => true, 'width' => true, 'height' => true, 'srcset' => true, 'sizes' => true ),
+			'a'        => $any + array( 'href' => true, 'target' => true, 'rel' => true ),
+			'button'   => $any + array( 'type' => true, 'name' => true, 'value' => true, 'disabled' => true ),
+			'svg'      => array( 'viewbox' => true, 'aria-hidden' => true, 'focusable' => true, 'class' => true, 'width' => true, 'height' => true ),
+			'path'     => array( 'd' => true ),
+			'form'     => $any + array( 'action' => true, 'method' => true, 'novalidate' => true, 'enctype' => true, 'name' => true, 'accept-charset' => true ),
+			'input'    => $any + array( 'type' => true, 'name' => true, 'value' => true, 'placeholder' => true, 'required' => true, 'checked' => true, 'disabled' => true, 'autocomplete' => true, 'size' => true, 'min' => true, 'max' => true, 'step' => true, 'maxlength' => true, 'pattern' => true, 'accept' => true ),
+			'textarea' => $any + array( 'name' => true, 'rows' => true, 'cols' => true, 'placeholder' => true, 'required' => true, 'maxlength' => true ),
+			'select'   => $any + array( 'name' => true, 'required' => true, 'multiple' => true ),
+			'option'   => array( 'value' => true, 'selected' => true, 'disabled' => true ),
+			'label'    => $any + array( 'for' => true ),
+			'fieldset' => $any,
+			'legend'   => $any,
+		);
+		return array_replace_recursive( wp_kses_allowed_html( 'post' ), $tags );
+	}
+
+	public function write(): void {
+		$out = '';
+		foreach ( $this->here() as $id => $data ) {
+			$out .= $this->plugin->notice( $data, (string) $id );
+		}
+		if ( '' !== $out ) {
+			echo wp_kses( '<div class="tsl-ntc-all">' . $out . '</div>', self::allowed() );
+		}
+	}
+}

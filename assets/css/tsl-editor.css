@@ -1,0 +1,117 @@
+/* What the panel of taselo.popups has of its own; the rest is the panel every Taselo plugin shares (tsl-panel.css). */
+
+.tsl-editor .tsl-s-layout-now__family { overflow: visible; white-space: normal; }
+.tsl-editor .tsl-s-fold__in > .tsl-s-help { margin-top: 10px; }
+
+/* A notice drawn small: the page, and the notice on it in its colour */
+.tsl-p-scene { display: grid; place-items: center; width: 100%; height: 100%; color: var(--tsl-faint); }
+.tsl-p-scene .tsl-s-art { width: 72%; max-width: 160px; background: none; }
+.tsl-editor .tsl-p-scene svg { width: 100%; height: auto; }
+.tsl-editor .tsl-p-scene svg > :not(:first-child) { fill: var(--c); stroke: var(--c); }
+.tsl-editor .tsl-p-scene svg > path[fill="none"] { fill: none; }
+.tsl-s-tile__cover { position: relative; }
+.tsl-s-tile__cover .tsl-p-cover { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tsl-p-peek {
+	position: absolute;
+	inset: auto 10px 8px;
+	overflow: hidden;
+	color: var(--tsl-muted);
+	font-size: 11px;
+	text-align: center;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.tsl-p-order { margin-top: 18px; }
+
+.tsl-t-starts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
+.tsl-editor .tsl-t-start {
+	display: grid;
+	grid-template-rows: 104px auto;
+	overflow: hidden;
+	padding: 0;
+	border: 1px solid var(--tsl-line-strong);
+	border-radius: 12px;
+	background: var(--tsl-card);
+	color: var(--tsl-ink);
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+.tsl-editor .tsl-t-start:hover { border-color: var(--tsl-blue); }
+.tsl-t-start > b { padding: 10px 12px; border-top: 1px solid var(--tsl-line); font-weight: 600; }
+.tsl-t-start .tsl-t-peek { padding: 8px; background: var(--tsl-soft); font-size: 9px; }
+.tsl-t-start .tsl-t-peek > span { min-height: 18px; padding: 3px 4px; }
+.tsl-t-start__icon { display: grid; place-items: center; background: var(--tsl-soft); color: var(--tsl-muted); }
+.tsl-t-start .tsl-p-scene { background: var(--tsl-soft); }
+
+/* The preview: a real page of the site */
+.tsl-p-stage { position: relative; }
+.tsl-editor .tsl-p-again { position: absolute; inset: 14px 18px auto auto; z-index: 3; }
+[dir="rtl"] .tsl-editor .tsl-p-again { inset: 14px auto auto 18px; }
+
+/* What does not read well on this screen */
+.tsl-t-check {
+	position: absolute;
+	inset: auto 22px 22px;
+	z-index: 3;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 10px;
+	width: fit-content;
+	margin-inline: auto;
+	padding: 12px 16px;
+	border: 1px solid var(--tsl-line-strong);
+	border-radius: 12px;
+	background: var(--tsl-card);
+	box-shadow: 0 18px 44px -16px rgba(0, 0, 0, 0.5);
+	color: var(--tsl-ink);
+	font-weight: 600;
+}
+
+
+/* Message: a picture of the media library */
+.tsl-p-media { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tsl-p-thumb { width: 64px; height: 48px; border-radius: 8px; object-fit: cover; background: var(--tsl-soft); }
+.tsl-editor textarea.tsl-s-input { min-height: 96px; resize: vertical; line-height: 1.5; }
+
+/* Rules: the pages and categories chosen */
+.tsl-p-found,
+.tsl-p-places { margin: 8px 0 0; padding: 0; list-style: none; }
+.tsl-p-found { overflow: hidden; border: 1px solid var(--tsl-line-strong); border-radius: 10px; background: var(--tsl-card); }
+.tsl-p-found li { margin: 0; }
+.tsl-p-found li.tsl-s-help { padding: 10px 12px; }
+.tsl-editor .tsl-p-found button {
+	display: flex;
+	justify-content: space-between;
+	gap: 10px;
+	width: 100%;
+	padding: 9px 12px;
+	border: 0;
+	border-bottom: 1px solid var(--tsl-line);
+	background: none;
+	color: var(--tsl-ink);
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+.tsl-editor .tsl-p-found li:last-child button { border-bottom: 0; }
+.tsl-editor .tsl-p-found button:hover,
+.tsl-editor .tsl-p-found button:focus-visible { background: var(--tsl-soft); }
+.tsl-editor .tsl-p-found button:disabled { opacity: 0.45; cursor: default; }
+.tsl-p-found small { color: var(--tsl-muted); }
+.tsl-p-places li {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	margin: 0 6px 6px 0;
+	padding: 2px 2px 2px 10px;
+	border: 1px solid var(--tsl-line-strong);
+	border-radius: 999px;
+	color: var(--tsl-ink);
+}
+
+/* Quick styles: the layout on a light page, the notice in the style's background, edged with its button colour */
+.tsl-editor .tsl-s-look .tsl-p-look { aspect-ratio: 4 / 3; height: auto; margin-bottom: 5px; border-radius: 6px; background: #f1f2f4; color: #c9ccd2; }
+.tsl-editor .tsl-p-look svg > :not(:first-child) { stroke: var(--a); stroke-width: 1.5; }
+.tsl-editor .tsl-p-look svg > path[fill="none"] { stroke: var(--a); }

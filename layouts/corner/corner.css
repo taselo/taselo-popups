@@ -1,0 +1,10 @@
+/* A small card in a corner, for a message that can wait. */
+.tsl-here { inset-inline-end: 18px; bottom: max(18px, env(safe-area-inset-bottom)); width: min(var(--ntc-width, 340px), calc(100% - 28px)); }
+.tsl-here[data-side="start"] { inset-inline-end: auto; inset-inline-start: 18px; }
+.tsl-here .tsl-ntc__box { max-height: min(var(--ntc-high, 80vh), 80vh); overflow: auto; padding: 22px 48px 20px 20px; border-radius: var(--ntc-radius); transform: translateX(calc(100% + 24px)); opacity: 0; transition: transform 0.5s var(--ntc-ease), opacity 0.35s; }
+[dir="rtl"] .tsl-here .tsl-ntc__box, .tsl-here[data-side="start"] .tsl-ntc__box { transform: translateX(calc(-100% - 24px)); }
+[dir="rtl"] .tsl-here[data-side="start"] .tsl-ntc__box { transform: translateX(calc(100% + 24px)); }
+.tsl-here.is-in .tsl-ntc__box, [dir="rtl"] .tsl-here.is-in .tsl-ntc__box { transform: none; opacity: 1; }
+.tsl-here .tsl-ntc__title { font-size: 1.15em; }
+.tsl-here .tsl-ntc__pic { margin: -2px -28px 0 0; }
+.tsl-here .tsl-ntc__btn { min-height: 40px; padding: 8px 18px; }

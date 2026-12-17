@@ -1,0 +1,13 @@
+/* A pill over the foot of the page: it covers little. */
+.tsl-here { left: 14px; right: 14px; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; justify-content: center; }
+.tsl-here .tsl-ntc__box { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; padding: 10px 56px 10px 16px; text-align: center; }
+.tsl-here .tsl-ntc__pic, .tsl-here .tsl-ntc__video, .tsl-here .tsl-ntc__form { display: none; }
+.tsl-here .tsl-ntc__words { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; }
+.tsl-here .tsl-ntc__title { font-size: 1em; }
+.tsl-here .tsl-ntc__text > * + * { display: none; }
+.tsl-here .tsl-ntc__go { margin: 0; gap: 8px; }
+.tsl-here .tsl-ntc__btn { min-height: 38px; padding: 6px 16px; }
+.tsl-here .tsl-ntc__clock b { padding: 2px 6px; }
+.tsl-here .tsl-ntc__x { top: 50%; translate: 0 -50%; }
+.tsl-here .tsl-ntc__box { width: max-content; max-width: min(var(--ntc-width, 760px), 100%); padding-inline-start: 22px; border-radius: min(28px, calc(var(--ntc-radius) * 2)); transform: translateY(160%); opacity: 0; transition: transform 0.5s var(--ntc-ease), opacity 0.35s; }
+.tsl-here.is-in .tsl-ntc__box { transform: none; opacity: 1; }

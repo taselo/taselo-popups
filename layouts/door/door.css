@@ -1,0 +1,13 @@
+/* Like the sign on a shop door: it hangs from the top of the page on two strings, swings when it arrives,
+   and goes back up when it is closed. The heading is written large, as on a sign. */
+.tsl-here { top: 0; left: 50%; width: min(var(--ntc-width, 300px), calc(100% - 40px)); transform: translateX(-50%); }
+body.admin-bar .tsl-here { top: var(--wp-admin--admin-bar--height, 0px); }
+.tsl-here .tsl-ntc__box { margin-top: 56px; padding: 26px 24px 22px; border-radius: var(--ntc-radius); text-align: center; align-items: center; outline: 2px solid color-mix(in srgb, currentColor 30%, transparent); outline-offset: -9px; transform-origin: 50% -56px; transform: translateY(calc(-100% - 80px)); opacity: 0; transition: transform 0.55s var(--ntc-ease), opacity 0.35s; }
+.tsl-here.is-in .tsl-ntc__box { transform: none; opacity: 1; animation: tsl-ntc-swing 1.9s cubic-bezier(0.3, 0.6, 0.4, 1) both; }
+.tsl-here .tsl-ntc__box::before { content: ""; position: absolute; left: 50%; top: -56px; width: 140px; margin-left: -70px; height: 56px; pointer-events: none; background: linear-gradient(to top right, transparent calc(50% - 1px), #6b7280 calc(50% - 1px), #6b7280 calc(50% + 1px), transparent calc(50% + 1px)) left / 50% 100% no-repeat, linear-gradient(to top left, transparent calc(50% - 1px), #6b7280 calc(50% - 1px), #6b7280 calc(50% + 1px), transparent calc(50% + 1px)) right / 50% 100% no-repeat; }
+.tsl-here .tsl-ntc__box::after { content: ""; position: absolute; left: 50%; top: -61px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #374151; }
+.tsl-here .tsl-ntc__words { align-items: center; }
+.tsl-here .tsl-ntc__title { font-size: 1.9em; letter-spacing: 0.02em; text-transform: uppercase; }
+.tsl-here .tsl-ntc__go { justify-content: center; }
+.tsl-here .tsl-ntc__x { top: 12px; inset-inline-end: 12px; }
+@keyframes tsl-ntc-swing { 0% { transform: rotate(16deg); } 28% { transform: rotate(-9deg); } 52% { transform: rotate(5deg); } 74% { transform: rotate(-2deg); } 100% { transform: rotate(0); } }

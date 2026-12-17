@@ -1,0 +1,16 @@
+/* A bar across the top of the page: it comes down from the edge, and goes back up. */
+.tsl-here { top: var(--ntc-at, 0px); left: 0; right: 0; }
+body.admin-bar .tsl-here { top: calc(var(--wp-admin--admin-bar--height, 0px) + var(--ntc-at, 0px)); }
+.tsl-here .tsl-ntc__box { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; padding: 10px 56px 10px 16px; text-align: center; }
+.tsl-here .tsl-ntc__pic, .tsl-here .tsl-ntc__video, .tsl-here .tsl-ntc__form { display: none; }
+.tsl-here .tsl-ntc__words { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; }
+.tsl-here .tsl-ntc__title { font-size: 1em; }
+.tsl-here .tsl-ntc__text > * + * { display: none; }
+.tsl-here .tsl-ntc__go { margin: 0; gap: 8px; }
+.tsl-here .tsl-ntc__btn { min-height: 38px; padding: 6px 16px; }
+.tsl-here .tsl-ntc__clock b { padding: 2px 6px; }
+.tsl-here .tsl-ntc__x { top: 50%; translate: 0 -50%; }
+.tsl-here .tsl-ntc__box { border-radius: 0; transform: translateY(-100%); transition: transform 0.45s var(--ntc-ease); }
+.tsl-here.is-in .tsl-ntc__box { transform: none; }
+/* When a bar before it goes, it moves into its place. */
+.tsl-here { transition: top 0.45s var(--ntc-ease); }

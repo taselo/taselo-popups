@@ -1,0 +1,19 @@
+/* In the middle of the screen: the page goes dark behind it, and comes back when it is closed. */
+.tsl-here { inset: 0; display: grid; place-items: center; padding: 20px; }
+.tsl-here .tsl-ntc__veil { display: block; position: absolute; inset: 0; background: rgba(10, 10, 10, 0.55); opacity: 0; pointer-events: auto; transition: opacity 0.35s ease; }
+.tsl-here[data-clear] .tsl-ntc__veil { background: transparent; }
+.tsl-here.is-in .tsl-ntc__veil { opacity: 1; }
+.tsl-here .tsl-ntc__box { width: min(var(--ntc-width, 460px), 100%); max-height: min(var(--ntc-high, 100%), 100%); overflow: auto; overscroll-behavior: contain; padding: 36px 30px 28px; border-radius: var(--ntc-radius); text-align: center; align-items: center; transform: translateY(14px) scale(0.96); opacity: 0; transition: transform 0.5s var(--ntc-ease), opacity 0.3s ease; }
+.tsl-here.is-in .tsl-ntc__box { transform: none; opacity: 1; }
+.tsl-here .tsl-ntc__words { align-items: center; }
+.tsl-here .tsl-ntc__title { font-size: 1.6em; }
+.tsl-here .tsl-ntc__go { justify-content: center; }
+.tsl-here .tsl-ntc__pic, .tsl-here .tsl-ntc__video, .tsl-here .tsl-ntc__form { align-self: stretch; text-align: start; }
+/* The picture beside the words, on a screen wide enough; on a phone it stays above. */
+@media (min-width: 601px) {
+	.tsl-here[data-pic="beside"] .tsl-ntc__box { width: min(var(--ntc-width, 720px), 100%); flex-direction: row; align-items: stretch; padding: 0; text-align: start; }
+	.tsl-here[data-pic="beside"] .tsl-ntc__pic { flex: 0 0 44%; border-radius: 0; }
+	.tsl-here[data-pic="beside"] .tsl-ntc__pic img { height: 100%; max-height: none; }
+	.tsl-here[data-pic="beside"] .tsl-ntc__words { flex: 1 1 auto; align-items: flex-start; justify-content: center; padding: 40px 32px 32px; }
+	.tsl-here[data-pic="beside"] .tsl-ntc__go { justify-content: flex-start; }
+}

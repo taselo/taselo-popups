@@ -1,0 +1,337 @@
+<?php
+/**
+ * Where the notices are kept: each one is an entry of its own (a private content type).
+ *
+ *   post_name   its id, the one in the shortcode and in the block; it never changes
+ *   post_title  its name
+ *   _taselo_notice_live   what the site shows (JSON)      none: never published
+ *   _taselo_notice_draft  the changes not published yet (JSON)
+ *   _taselo_notice_rev    grows at each saving, so two people do not write over each other
+ *
+ * The option taselo_popups_info has a few facts of every notice (words, layouts, look), for the lists.
+ *
+ * @package Taselo\Popups
+ */
+
+namespace Taselo\Popups;
+
+defined( 'ABSPATH' ) || exit;
+
+final class Notice_Store extends Framework\Store {
+
+	public const TYPE   = 'taselo_notice';
+	public const BURIED = 'taselo-trash';
+	private const LIVE  = '_taselo_notice_live';
+	private const DRAFT = '_taselo_notice_draft';
+	private const REV   = '_taselo_notice_rev';
+	private const INFO  = 'taselo_popups_info';
+
+	/** @var array<string, \WP_Post>|null */
+	private ?array $list = null;
+
+	public function __construct( protected Framework\Plugin $plugin ) {
+		add_action( 'switch_blog', fn() => $this->list = null );
+	}
+
+	public static function types(): void {
+		register_post_type(
+			self::TYPE,
+			array(
+				'labels'          => array( 'name' => 'Taselo Popups' ),
+				'public'          => false,
+				'show_ui'         => false,
+				'show_in_rest'    => false,
+				'can_export'      => true,
+				'supports'        => array( 'title' ),
+				'rewrite'         => false,
+				'query_var'       => false,
+				'capability_type' => 'page',
+				'map_meta_cap'    => true,
+			)
+		);
+		register_post_status( self::BURIED, array( 'internal' => true, 'public' => false ) );
+	}
+
+	/**
+	 * Each notice is checked by itself: to read, change or delete one, a person needs the capability chosen in
+	 * Settings (Who can make notices), not the one for pages.
+	 */
+	public static function caps( array $caps, string $cap, int $user, array $args ): array {
+		if ( ! in_array( $cap, array( 'edit_post', 'delete_post', 'read_post', 'publish_post' ), true ) || empty( $args[0] ) ) {
+			return $caps;
+		}
+		$post = get_post( (int) $args[0] );
+		return $post && self::TYPE === $post->post_type ? array( Settings::who() ) : $caps;
+	}
+
+	/** The number of the entry of a notice, in the trash too; 0 when there is none. */
+	public function entry( string $id ): int {
+		if ( $this->number( $id ) ) {
+			return $this->number( $id );
+		}
+		$post = $this->read( self::BURIED )[ $id ] ?? null;
+		return $post ? (int) $post->ID : 0;
+	}
+
+	/** @return array<string, \WP_Post> id => its entry, the newest first. */
+	private function read( string $status = 'publish' ): array {
+		$out = array();
+		foreach ( get_posts(
+			array(
+				'post_type'              => self::TYPE,
+				'post_status'            => $status,
+				'numberposts'            => -1,
+				'orderby'                => 'ID',
+				'order'                  => 'DESC',
+				'update_post_meta_cache' => false, // the notices themselves: not read for a list
+				'update_post_term_cache' => false,
+			)
+		) as $post ) {
+			$out[ $post->post_name ] = $post;
+		}
+		return $out;
+	}
+
+	/** @return array<string, \WP_Post> */
+	private function list(): array {
+		return $this->list ??= $this->read();
+	}
+
+	private function number( string $id ): int {
+		return isset( $this->list()[ $id ] ) ? (int) $this->list()[ $id ]->ID : 0;
+	}
+
+	public function collections(): array {
+		return array_map( static fn( \WP_Post $p ): string => '' !== $p->post_title ? $p->post_title : __( 'Untitled', 'taselo-popups' ), $this->list() );
+	}
+
+	public function default_id(): string {
+		return (string) ( array_key_first( $this->list() ) ?? '' );
+	}
+
+	public function resolve( ?string $id ): string {
+		return null !== $id && isset( $this->list()[ $id ] ) ? $id : $this->default_id();
+	}
+
+	public function name( ?string $id = null ): string {
+		return (string) ( $this->collections()[ $this->resolve( $id ) ] ?? '' );
+	}
+
+	/** @return array<string, mixed>|null */
+	private function meta( string $id, string $key ): ?array {
+		$number = $this->number( $id );
+		$data   = $number ? json_decode( (string) get_post_meta( $number, $key, true ), true ) : null;
+		return is_array( $data ) ? $data : null;
+	}
+
+	private function keep( int $number, string $key, array $data ): void {
+		update_post_meta( $number, $key, wp_slash( (string) wp_json_encode( $data ) ) );
+	}
+
+	/** What the site shows. */
+	public function data( ?string $id = null ): array {
+		return array_replace( (array) $this->plugin->get( 'defaults' ), $this->meta( $this->resolve( $id ), self::LIVE ) ?? array() );
+	}
+
+	/** What the panel shows: the changes not published yet, or what is published. */
+	public function draft( string $id ): array {
+		return array_replace( (array) $this->plugin->get( 'defaults' ), $this->meta( $id, self::DRAFT ) ?? $this->meta( $id, self::LIVE ) ?? array() );
+	}
+
+	public function rev( string $id ): int {
+		return (int) get_post_meta( $this->number( $id ), self::REV, true );
+	}
+
+	public function looks( string $id ): array {
+		return (array) ( $this->info( $id )['look'] ?? array() );
+	}
+
+	public function envelope( ?string $id = null, ?array $data = null ): array {
+		$id = $this->resolve( $id );
+		return array(
+			'schema'     => (string) $this->plugin->get( 'schema' ),
+			'collection' => $id,
+			'name'       => $this->name( $id ),
+			'updated'    => isset( $this->list()[ $id ] ) ? (string) mysql2date( 'c', $this->list()[ $id ]->post_modified_gmt, false ) : null,
+			'data'       => $this->plugin->export( $data ?? $this->data( $id ) ),
+		);
+	}
+
+	/** Keeps the changes as a draft. Returns the new number of the saving. */
+	public function write( string $id, array $data ): int {
+		$number = $this->number( $id );
+		$data   = $this->plugin->sanitize( $data );
+		$rev    = $this->rev( $id ) + 1;
+		// Back to what the site shows: nothing left to publish.
+		$live = $this->meta( $id, self::LIVE );
+		$same = null !== $live && wp_json_encode( $live ) === wp_json_encode( $data );
+		if ( $same ) {
+			delete_post_meta( $number, self::DRAFT );
+		} else {
+			$this->keep( $number, self::DRAFT, $data );
+		}
+		update_post_meta( $number, self::REV, $rev );
+		$this->touch( $number );
+		$this->note( $id, $data, ! $same );
+		return $rev;
+	}
+
+	/** Puts the draft on the site. */
+	public function publish( string $id ): void {
+		$number = $this->number( $id );
+		$data   = $this->meta( $id, self::DRAFT );
+		if ( null !== $data ) {
+			$this->keep( $number, self::LIVE, $data );
+			delete_post_meta( $number, self::DRAFT );
+			$this->touch( $number );
+		}
+		$this->note( $id, $this->draft( $id ), false );
+		/** A notice is on the site: the place to empty a cache. */
+		do_action( 'taselo_popups_published', $id );
+	}
+
+	/** Leaves the draft. */
+	public function discard( string $id ): void {
+		if ( null === $this->meta( $id, self::LIVE ) ) {
+			return;
+		}
+		delete_post_meta( $this->number( $id ), self::DRAFT );
+		update_post_meta( $this->number( $id ), self::REV, $this->rev( $id ) + 1 );
+		$this->note( $id, $this->data( $id ), false );
+	}
+
+	public function save( array $data, ?string $id = null, ?string $name = null ): string {
+		$id = $this->resolve( $id );
+		$this->write( $id, $data );
+		$this->publish( $id );
+		if ( null !== $name ) {
+			$this->rename( $id, $name );
+		}
+		return $id;
+	}
+
+	/** @param string[] $taken */
+	public function create( string $name, ?string $copy_from = null, array $taken = array() ): string {
+		return $this->add( $name, null !== $copy_from && isset( $this->list()[ $copy_from ] ) ? $this->draft( $copy_from ) : (array) $this->plugin->get( 'defaults' ) );
+	}
+
+	/** A new notice, as a draft: its id. Empty when WordPress could not make it. */
+	public function add( string $name, array $data ): string {
+		$name  = mb_substr( sanitize_text_field( $name ), 0, 60 );
+		$name  = $this->free_name( '' !== $name ? $name : __( 'Untitled', 'taselo-popups' ) );
+		$base  = sanitize_key( str_replace( ' ', '-', remove_accents( mb_strtolower( $name ) ) ) );
+		$base  = trim( substr( $base, 0, 60 ), '-_' );
+		$base  = rtrim( 'notice-' . $base, '-' ); // the address #notice-… opens it: not to be mistaken for a part of a page
+		$taken = $this->list() + $this->read( self::BURIED );
+		$id    = $base;
+		for ( $i = 2; isset( $taken[ $id ] ); $i++ ) {
+			$id = $base . '-' . $i;
+		}
+		$number = wp_insert_post(
+			array(
+				'post_type'   => self::TYPE,
+				'post_status' => 'publish',
+				'post_title'  => wp_slash( $name ),
+				'post_name'   => $id,
+			)
+		);
+		$this->list = null;
+		if ( ! $number || is_wp_error( $number ) ) {
+			return '';
+		}
+		$id = (string) get_post_field( 'post_name', $number );
+		$this->write( $id, $data );
+		return $id;
+	}
+
+	public function rename( string $id, string $name ): void {
+		$name = mb_substr( sanitize_text_field( $name ), 0, 60 );
+		if ( '' !== $name && isset( $this->list()[ $id ] ) && $name !== $this->name( $id ) ) {
+			wp_update_post( array( 'ID' => $this->number( $id ), 'post_title' => wp_slash( $name ) ) );
+			$this->list = null;
+		}
+	}
+
+	private function touch( int $number ): void {
+		wp_update_post( array( 'ID' => $number ) );
+		$this->list = null;
+	}
+
+	/** To the trash: it stays there until someone deletes it. */
+	public function bury( string $id ): void {
+		if ( $this->number( $id ) ) {
+			wp_update_post( array( 'ID' => $this->number( $id ), 'post_status' => self::BURIED ) );
+			$this->list = null;
+		}
+	}
+
+	/** @return array<int, array{id: string, name: string}> */
+	public function buried(): array {
+		return array_values( array_map( static fn( \WP_Post $p ): array => array( 'id' => $p->post_name, 'name' => $p->post_title ), $this->read( self::BURIED ) ) );
+	}
+
+	public function unbury( string $id ): bool {
+		$post = $this->read( self::BURIED )[ $id ] ?? null;
+		if ( ! $post ) {
+			return false;
+		}
+		wp_update_post( array( 'ID' => $post->ID, 'post_status' => 'publish' ) );
+		$this->list = null;
+		return isset( $this->list()[ $id ] );
+	}
+
+	/** For good, and only from the trash. */
+	public function erase( string $id ): void {
+		$post = $this->read( self::BURIED )[ $id ] ?? null;
+		if ( $post ) {
+			wp_delete_post( $post->ID, true );
+			$info = (array) get_option( self::INFO, array() );
+			unset( $info[ $id ] );
+			update_option( self::INFO, $info, false );
+		}
+	}
+
+	public function remove( string $id, bool $last = false, array $taken = array() ): bool {
+		$this->bury( $id );
+		return true;
+	}
+
+	/** The facts of a notice, for the lists: its words, its layouts, whether it is on. */
+	private function note( string $id, array $data, bool $draft ): void {
+		$all        = (array) get_option( self::INFO, array() );
+		$all[ $id ] = array(
+			'title'   => mb_substr( (string) ( $data['title'] ?? '' ), 0, 80 ),
+			'words'   => mb_substr( wp_strip_all_tags( (string) ( $data['text'] ?? '' ) ), 0, 120 ),
+			'layouts' => array_values( Plugin::screens( $data ) ), // as visitors see them
+			'active'  => ! empty( $data['active'] ),
+			'on'      => (string) ( $data['on'] ?? 'load' ),
+			'look'    => array_intersect_key( $data, array_flip( array( 'bg', 'ink', 'accent', 'radius' ) ) ),
+			'draft'   => $draft,
+			'live'    => null !== $this->meta( $id, self::LIVE ),
+			'time'    => time(),
+		);
+		update_option( self::INFO, $all, false );
+	}
+
+	/** The notices on the site now, in the order of the list (the newest first): id => what the site shows. @return array<string, array<string, mixed>> */
+	public function on_site(): array {
+		$out = array();
+		foreach ( array_keys( $this->list() ) as $id ) {
+			$data = $this->meta( (string) $id, self::LIVE );
+			if ( null !== $data && ! empty( $data['active'] ) ) {
+				$out[ (string) $id ] = array_replace( (array) $this->plugin->get( 'defaults' ), $data );
+			}
+		}
+		return $out;
+	}
+
+	/** @return array<string, mixed> */
+	public function info( string $id ): array {
+		$all = (array) get_option( self::INFO, array() );
+		if ( ! isset( $all[ $id ] ) && $this->number( $id ) ) { // brought from another site, for example
+			$this->note( $id, $this->draft( $id ), null !== $this->meta( $id, self::DRAFT ) );
+			$all = (array) get_option( self::INFO, array() );
+		}
+		return (array) ( $all[ $id ] ?? array() );
+	}
+}

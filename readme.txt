@@ -1,6 +1,6 @@
 === Taselo Popups – Popup Builder, Announcement Bar & Notices ===
 Contributors: taselo
-Tags: popup, announcement bar, notification bar, notice, banner
+Tags: popup, announcement bar, notification bar, email signup, notice
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
@@ -14,17 +14,25 @@ Popups people don't mind: notices, bars and signs with the right shape for each 
 
 Taselo Popups shows a message to the visitors of your site: a sale, free delivery, the days you are closed, a letter to sign up to. You choose a shape for the computer, one for the tablet and one for the phone, and you see the notice on your real home page before it goes on the site.
 
-The first time, four steps take you from a new notice to your site, and tick themselves as you go.
+No account to open, no limit on notices or visits, no "made with" line on your site.
 
-**Eight layouts, one for each screen**
+Start empty, or from one of twelve ready examples: a sale with a countdown, a welcome code, an email sign-up, free delivery, open now, closed for the holidays, order by 2 pm, new in, an event, before you go, news in a line, need a hand. The first time, four steps take you from a new notice to your site, and tick themselves as you go.
+
+**Ten layouts for every screen**
+
+One layout fits a computer, a tablet and a phone by itself. If you like, choose a different one for each screen, or hide the notice on one.
 
 * **Popup**: in the middle of the screen, over a veil.
 * **Top bar** and **Bottom bar**: a line across the page.
 * **Floating**: a round bar that floats at the bottom.
 * **Corner**: a small card in a corner.
+* **Side panel**: as tall as the screen, it comes in from one side, with room for a form.
+* **Hint**: a small bubble that points at a part of your page, such as a new menu item.
 * **Sheet**: it rises from the bottom, like the apps of a phone, and goes with a finger.
 * **Ticker**: the words run across the top. A button stops them.
 * **Door sign**: a shop sign that swings on its strings.
+
+Each layout has its own choices under it: the side of a corner or a panel, the words of a bar on the left or in the middle, a sign or a floating bar on the left, in the middle or on the right. And its own shapes: a popup or a corner card can be rounded, a leaf, a ticket or a cloud; a floating bar a pill or a ticket; a bar or a side panel straight, rounded, or with a scalloped edge like a shop's awning.
 
 A notice can also be hidden on a screen: for example a popup on a computer and nothing on a phone.
 
@@ -32,8 +40,10 @@ A notice can also be hidden on a screen: for example a popup on a computer and n
 
 * A heading, a few words, a picture or a YouTube video.
 * Two buttons, each to a page of yours.
-* A form of your site, with its shortcode: a contact form or a letter to sign up to.
+* A discount code that visitors copy with one tap.
+* An email sign-up: the address, the name if you want it, and a box to tick to agree. The addresses stay on your site.
 * A countdown, to a day and an hour.
+* A form of your site, with its shortcode, such as a contact form.
 
 **When, where, for whom**
 
@@ -41,11 +51,20 @@ A notice can also be hidden on a screen: for example a popup on a computer and n
 * Where: all the site, the home page, only some pages, posts, products or categories, or all but those.
 * For whom: everybody, only visitors who are not logged in, or only those who are.
 * Which days: from a day to a day, as the calendar of the visitor says them.
+* Which days of the week and which hours, by the time of your site: only on Friday from 6 pm, or only in your opening hours. Past midnight works too.
 * Once it is closed: it waits as a small round sign in the corner, or it comes back on the next page, the next day, after a week, or never.
+
+**Email sign-ups, on your site**
+
+The addresses given in a notice are kept on your site, never sent elsewhere. See them and search them in Sign-ups, delete one, or download them all as a CSV file for your mailing service. Each keeps the day, the notice, the page and the words the visitor agreed to. WordPress's own privacy tools (Export and Erase Personal Data) find them, and a paragraph for your privacy policy is offered in Settings › Privacy. Who has signed up does not see that notice again.
+
+**How each notice does**
+
+For each notice: how many times it was seen, clicked and closed, and how many signed up, with the share of each. The numbers are totals kept on your site: nobody is recognised, no cookie is set, and visits by people who are logged in do not count. Start again from zero when you want.
 
 **Never two at once, and bars that make room**
 
-Only one notice that stops the visitor (Popup, Sheet, Corner, Door sign) appears on a page. When two are due, the one higher in your list shows. Bars do not count: a bar at the top or at the foot moves the page instead of covering it, and two bars on one side go one under the other.
+Only one notice that stops the visitor (Popup, Side panel, Sheet, Corner, Door sign) appears on a page. When two are due, the one higher in your list shows. Bars do not count: a bar at the top or at the foot moves the page instead of covering it, and two bars on one side go one under the other.
 
 **Kind to the visitor and to Google**
 
@@ -53,7 +72,7 @@ Only one notice that stops the visitor (Popup, Sheet, Corner, Door sign) appears
 * The panel tells you when a choice is not kind, such as long words in a bar, or two bars on the same side.
 * Escape closes; a popup keeps the focus inside it and gives it back; the buttons can be reached with the keyboard and read by screen readers.
 * With "less movement" set on the device, nothing moves by itself.
-* What a visitor closed is kept in their own browser only. Nobody is recognised, and nothing is sent anywhere.
+* What a visitor closed is kept in their own browser only. Nobody is recognised, and nothing is sent to another site.
 * The notices work with pages kept in a cache: days, logins and what was closed are checked in the browser.
 
 **Your look**
@@ -62,6 +81,7 @@ Only one notice that stops the visitor (Popup, Sheet, Corner, Door sign) appears
 * Text size, round or square buttons, round corners.
 * Quick styles: three for each layout, and your site's colours once you choose them in Settings.
 * Width and height: automatic, or your own.
+* How it comes in: gentle, lively, or still, where it only fades in.
 * My styles: save a look and use it in other notices.
 
 **Safe to change**
@@ -74,6 +94,13 @@ Only one notice that stops the visitor (Popup, Sheet, Corner, Door sign) appears
 A link to #the-name-of-the-notice opens it from any page or menu. The block, the shortcode and the widget for Elementor place a notice inside a page, as a card.
 
 A page loads only the layouts of its own notices, with no jQuery.
+
+**More from Taselo**
+
+Taselo makes small plugins for small businesses. Each one does one job well, with the same simple panel, and they work well together.
+
+* [Taselo Gallery](https://wordpress.org/plugins/taselo-gallery/) – photo and video galleries with no gaps, in nine layouts, with a fast lightbox.
+* [Taselo Tables](https://wordpress.org/plugins/taselo-tables/) – price lists, opening hours and size charts that read well on a phone.
 
 == External services ==
 
@@ -93,6 +120,14 @@ YouTube: [terms](https://www.youtube.com/t/terms), [privacy](https://policies.go
 
 == Frequently Asked Questions ==
 
+= Where do the email addresses go? =
+
+Nowhere but your own site. Download them as a CSV file from Sign-ups and import them in the mailing service you use. Nobody is signed up without ticking the box, and the words they agreed to are kept with each address.
+
+= Do the numbers use cookies? =
+
+No. Each notice adds one to its own totals on your site when it is seen, clicked or closed. Nothing about the visitor is kept, and nothing is sent to another site.
+
 = Is there a limit to the notices? =
 
 No.
@@ -111,7 +146,7 @@ Yes: a widget for Elementor, with a list of your notices. Any other builder can 
 
 = What happens to my notices if I delete the plugin? =
 
-They stay in your database, unless you choose in Settings to delete them too. Install the plugin again and they are back.
+They stay in your database, with the sign-ups, unless you choose in Settings to delete them too. Install the plugin again and they are back.
 
 = Where is the source code? =
 
@@ -122,9 +157,9 @@ Our JavaScript and CSS files are minified one by one, under the same names, with
 1. A popup on a computer, the same notice as a sheet on a phone.
 2. Bars at the top give the page room, one under the other.
 3. Write the notice and see it on your own home page.
-4. A layout for each screen: computer, tablet and phone.
+4. One layout for every screen, or a different one on a computer, a tablet and a phone.
 5. Quick styles, your site's colours and your own saved styles.
-6. Rules: when it appears, where, for whom, on which days, and what happens once it is closed.
+6. When: when it appears, where, for whom, on which days, and what happens once it is closed.
 7. On a phone: a door sign, a corner card and a sheet.
 
 == Changelog ==

@@ -716,11 +716,7 @@ body.tsl-theme-dark .tsl-admin * { --tsl-ct: color-mix(in srgb, var(--tsl-c) 70%
 .tsl-admin .tsl-theme[data-mode="light"] .i-sun,
 .tsl-admin .tsl-theme[data-mode="dark"] .i-moon,
 .tsl-admin .tsl-theme[data-mode="auto"] .i-auto { display: block; }
-/* Product colours in the Taselo submenu: "taselo.gallery" with the coloured part. */
-#adminmenu .tsl-menu-name { white-space: nowrap; }
-#adminmenu .tsl-menu-name b { font-weight: inherit; color: var(--tsl-mc); }
-#adminmenu .current .tsl-menu-name b,
-#adminmenu a:hover .tsl-menu-name b { color: inherit; }
+/* The Taselo submenu (tile + name) is styled inline in Admin_Page::menu_label(): it shows on every admin screen. */
 
 /* Phones: the name first, the links under it. */
 @media (max-width: 600px) {
@@ -821,3 +817,5 @@ body[class*="tsl-theme-"] :is(#wpbody-content, .tsl-admin) > :is(.notice, .updat
 .tsl-colours__art > i:nth-child(even) { text-align: end; }
 .tsl-admin .tsl-colours__from { font-style: italic; }
 .tsl-colours__back { justify-self: start; }
+/* Switches do not slide for who asks for less motion. */
+@media (prefers-reduced-motion: reduce) { .tsl-admin .tsl-switch, .tsl-admin .tsl-switch::before { transition: none; } }

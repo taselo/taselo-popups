@@ -1,7 +1,7 @@
 /* A pill over the foot of the page: it covers little. */
 .tsl-here { left: 14px; right: 14px; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; justify-content: center; }
 .tsl-here .tsl-ntc__box { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; padding: 10px 56px 10px 16px; text-align: center; }
-.tsl-here .tsl-ntc__pic, .tsl-here .tsl-ntc__video, .tsl-here .tsl-ntc__form { display: none; }
+.tsl-here .tsl-ntc__pic, .tsl-here .tsl-ntc__video, .tsl-here .tsl-ntc__form, .tsl-here .tsl-ntc__join { display: none; }
 .tsl-here .tsl-ntc__words { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; }
 .tsl-here .tsl-ntc__title { font-size: 1em; }
 .tsl-here .tsl-ntc__text > * + * { display: none; }
@@ -11,3 +11,11 @@
 .tsl-here .tsl-ntc__x { top: 50%; translate: 0 -50%; }
 .tsl-here .tsl-ntc__box { width: max-content; max-width: min(var(--ntc-width, 760px), 100%); padding-inline-start: 22px; border-radius: min(28px, calc(var(--ntc-radius) * 2)); transform: translateY(160%); opacity: 0; transition: transform 0.5s var(--ntc-ease), opacity 0.35s; }
 .tsl-here.is-in .tsl-ntc__box { transform: none; opacity: 1; }
+/* Position: on the left, in the middle, on the right. */
+.tsl-here[data-place="start"] { justify-content: flex-start; }
+.tsl-here[data-place="end"] { justify-content: flex-end; }
+
+/* Shape: pill or ticket (Rounded is the usual one). */
+.tsl-here[data-shape-bar="pill"] .tsl-ntc__box { border-radius: 999px; padding-inline-start: 26px; }
+.tsl-here[data-shape-bar="ticket"] .tsl-ntc__box { background: radial-gradient(circle at 0 50%, transparent 9px, var(--ntc-bg) 9.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 9px, var(--ntc-bg) 9.5px) right / 51% 100% no-repeat; --ntc-shadow: none; padding-inline-start: 26px; }
+.tsl-here:not([data-flat])[data-shape-bar="ticket"] .tsl-ntc__box { filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.3)); }

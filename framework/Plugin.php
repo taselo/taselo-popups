@@ -143,6 +143,7 @@ abstract class Plugin {
 	final public function boot(): void {
 		add_action( 'init', array( $this, 'load_translations' ), 0 );
 		( new Admin_Page( $this ) )->register();
+		Asks::register(); // The review and the news, asked in the panel once it is used.
 		if ( false !== $this->get( 'rest' ) ) {
 			( new Rest_Controller( $this ) )->register();
 		}
@@ -226,6 +227,24 @@ abstract class Plugin {
 	/** From here, the style sheets of the view are kept for print_late_styles(). */
 	public function keep_late_styles(): void {
 		$this->late = array();
+	}
+
+	/** Whether the style sheets of a view are being kept (a view inside another one leaves them to it). */
+	public function keeping_late_styles(): bool {
+		return null !== $this->late;
+	}
+
+	/**
+	 * The style sheets kept, left to WordPress: a view returned as a string (shortcode, block) goes through wp_kses(),
+	 * which takes a <link> away, so its sheets are enqueued instead. WordPress prints them in the footer, or in the head
+	 * where it moves the late ones (classic themes, from WordPress 6.9).
+	 */
+	public function enqueue_late_styles(): void {
+		$late       = (array) $this->late;
+		$this->late = null;
+		foreach ( array_keys( $late ) as $handle ) {
+			wp_enqueue_style( $handle );
+		}
 	}
 
 	/** Prints the style sheets kept, as WordPress prints its own, and stops keeping them. */

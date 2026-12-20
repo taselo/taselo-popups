@@ -20,6 +20,103 @@
 ( function () {
 	'use strict';
 
+	/**
+	 * The asks of every Taselo plugin (Asks.php), on their own: the panel uses them with its own helpers, and a plugin without the
+	 * panel (Kits) calls window.TaseloAsks() and gets the same card and line, drawn the same way (the styles are in tsl-panel.css).
+	 */
+	window.TaseloAsks = function ( tools ) {
+		const ICONS = {
+			star: 'M12 4l2.4 5.2 5.6.7-4.1 3.9 1 5.6-4.9-2.8-4.9 2.8 1-5.6L4 9.9l5.6-.7z',
+			message: 'M4 5h16v11H9l-5 4z',
+			bell: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0',
+			plus: 'M12 5v14M5 12h14',
+			close: 'M6 6l12 12M18 6L6 18',
+		};
+		const h = ( tools && tools.h ) || ( ( tag, props, ...children ) => {
+			const node = document.createElement( tag );
+			Object.entries( props || {} ).forEach( ( [ key, value ] ) => {
+				if ( key.startsWith( 'on' ) ) {
+					node.addEventListener( key.slice( 2 ), value );
+				} else if ( key === 'class' ) {
+					node.className = value;
+				} else if ( key === 'text' ) {
+					node.textContent = value;
+				} else if ( value !== false && value !== null && value !== undefined ) {
+					node.setAttribute( key, value === true ? '' : value );
+				}
+			} );
+			node.append( ...children.flat().filter( ( c ) => c !== null && c !== undefined && c !== false ) );
+			return node;
+		} );
+		const icon = ( tools && tools.icon ) || ( ( name ) => {
+			const wrap = document.createElement( 'span' );
+			wrap.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + ICONS[ name ] + '"/></svg>';
+			return wrap.firstChild;
+		} );
+		const btn = ( tools && tools.btn ) || ( ( text, props, ico ) => h( 'button', Object.assign( { type: 'button', class: 'tsl-s-btn' }, props ), ico && icon( ico ), text ) );
+		const iconBtn = ( tools && tools.iconBtn ) || ( ( label, ico, props ) => h( 'button', Object.assign( { type: 'button', class: 'tsl-s-icon', 'aria-label': label, title: label }, props ), icon( ico ) ) );
+		const speak = ( tools && tools.speak ) || ( ( text ) => window.wp && window.wp.a11y && window.wp.a11y.speak( text ) );
+		// The classes of the page that shows them: the panel's by default; a page with buttons of its own (Kits) gives its own.
+		const C = Object.assign( { card: 'tsl-s-import-note tsl-s-askcard', do: 'tsl-s-askcard__do', main: 'tsl-s-btn tsl-s-btn--main', other: 'tsl-s-btn', later: 'tsl-s-link', close: 'tsl-s-icon tsl-s-askcard__close', line: 'tsl-s-help tsl-s-askline' }, tools && tools.classes );
+
+		/**
+		 * The asks of every Taselo plugin (Asks.php), at the top of its list: one at a time, with its buttons, Later (once for each ask)
+		 * and a cross that closes the card for good. ask: D.ask, or null for nothing. Answered, it goes, and does not come back when the
+		 * list is drawn again: the next ask comes on a later visit.
+		 */
+		function askCard( ask ) {
+			const card = ask && ! ask.gone && ask.card;
+			if ( ! card ) {
+				return null;
+			}
+			const box = h( 'div', { class: C.card, role: 'region', 'aria-label': card.acts[ 0 ].label } );
+			const answer = ( what ) => {
+				askTell( ask, what );
+				ask.gone = true;
+				box.remove();
+				if ( what !== 'done' ) {
+					speak( what === 'later' ? card.later : ask.close );
+				}
+			};
+			box.append(
+				h( 'p', { text: card.text } ),
+				h( 'div', { class: C.do },
+					...card.acts.map( ( one ) => h( 'a', {
+						class: one.main ? C.main : C.other,
+						href: one.url,
+						target: one.out ? '_blank' : null,
+						rel: one.out ? 'noopener' : null,
+						onclick: () => answer( 'done' ),
+					}, icon( one.icon ), one.label, one.out ? h( 'span', { class: 'screen-reader-text', text: ' ' + ask.new } ) : null ) ),
+					card.later ? btn( card.later, { class: C.later, onclick: () => answer( 'later' ) } ) : null
+				),
+				iconBtn( ask.close, 'close', { class: C.close, onclick: () => answer( 'closed' ) } )
+			);
+			return box;
+		}
+
+		/** What the person did with the ask of now: done, later or closed (Asks::save). */
+		function askTell( ask, what ) {
+			if ( ! ask || ! ask.card ) {
+				return Promise.resolve();
+			}
+			const body = new URLSearchParams( { action: 'taselo_ask', nonce: ask.nonce, slug: ask.slug, step: ask.card.step, what } );
+			return fetch( ask.ajax, { method: 'POST', credentials: 'same-origin', body } ).catch( () => {} );
+		}
+
+		/** The quiet line at the bottom of the list: a sentence, its link to the reviews in a new tab. */
+		function askLine( ask ) {
+			const line = ask && ask.line;
+			if ( ! line ) {
+				return null;
+			}
+			return h( 'p', { class: C.line }, line.text + ' ',
+				h( 'a', { href: line.url, target: '_blank', rel: 'noopener' }, line.link, h( 'span', { class: 'screen-reader-text', text: ' ' + ask.new } ) ) );
+		}
+
+		return { askCard, askLine, askTell };
+	};
+
 	window.TaseloPanel = function ( env ) {
 		const { D, root } = env;
 		const KEY = env.key;
@@ -294,7 +391,8 @@
 				}
 			} }, h( 'div', { class: 'tsl-s-ask__head' }, h( 'h2', { id, text: title } ), iconBtn( t( 'Close' ), 'close', { onclick: () => box.close() } ) ),
 				h( 'div', { class: 'tsl-s-ask__in' }, content, wait ? wrong : null ),
-				h( 'div', { class: 'tsl-s-ask__foot' }, save ? btn( t( 'Cancel' ), { onclick: () => box.close() } ) : null, h( 'button', { type: 'submit', class: 'tsl-s-btn tsl-s-btn--main', text: label || ( save ? t( 'Save' ) : t( 'Close' ) ) } ) )
+				// Only Close: the choice is in the box, not this button, which is a plain one.
+				h( 'div', { class: 'tsl-s-ask__foot' }, save ? btn( t( 'Cancel' ), { onclick: () => box.close() } ) : null, h( 'button', { type: 'submit', class: save || label ? 'tsl-s-btn tsl-s-btn--main' : 'tsl-s-btn', text: label || ( save ? t( 'Save' ) : t( 'Close' ) ) } ) )
 			) );
 			box.addEventListener( 'close', () => {
 				box.remove();
@@ -409,7 +507,7 @@
 		// The panel in the whole window, without the bar and the menu of WordPress (see Editor::expanded).
 		const page = document.documentElement;
 		const EXPANDED = KEY + 'Expanded-' + D.user;
-		const wideBtn = iconBtn( t( 'Expand the panel' ), 'expand', { onclick: () => expand( ! page.classList.contains( 'tsl-expanded' ) ) } );
+		const wideBtn = iconBtn( t( 'Expand the panel' ), 'expand', { class: 'tsl-s-icon tsl-s-wide', onclick: () => expand( ! page.classList.contains( 'tsl-expanded' ) ) } );
 		const backBtn = h( 'button', { type: 'button', class: 'tsl-s-btn tsl-s-back', title: t( 'Back to WordPress' ), onclick: () => {
 			expand( false );
 			wideBtn.focus();
@@ -471,6 +569,53 @@
 			watch( () => ( chosen.textContent = now() ) );
 			return box;
 		}
+		/**
+		 * A different layout on each screen: the switch, and under it one row for each screen with its layout (as in
+		 * Menus). Off, a layout is one for every screen and fits each by itself; on, a row shows its screen in the
+		 * preview and opens its layouts. The same in every Taselo plugin.
+		 *   o.on()           whether each screen has its own
+		 *   o.turn( on )     turns it on or off
+		 *   o.layoutOf( s )  the layout of a screen ('none': not shown there)
+		 *   o.nameOf( key )  its name; o.drawing( key ): its small drawing
+		 *   o.here()         the screen in the preview; o.pick( s ): shows that screen and opens its layouts
+		 * Returns { node, update }: update after every change.
+		 */
+		function screens( o ) {
+			const NAMES = { computer: t( 'Computer' ), tablet: t( 'Tablet' ), phone: t( 'Phone' ) };
+			const id = 'tsl-s-each-' + ++uid;
+			const box = h( 'input', { type: 'checkbox', role: 'switch', class: 'tsl-switch', id, 'aria-describedby': id + '-help', onchange: ( e ) => o.turn( e.target.checked ) } );
+			const help = h( 'p', { class: 'tsl-s-help', id: id + '-help' } );
+			const rows = h( 'div', { class: 'tsl-s-screens', role: 'group', 'aria-label': t( 'The layout of each screen' ) }, Object.keys( NAMES ).map( ( key ) => {
+				const art = h( 'span', { class: 'tsl-s-screens__art' } );
+				const name = h( 'span', { class: 'tsl-s-screens__layout' } );
+				return h( 'button', { type: 'button', class: 'tsl-s-screens__row', 'data-screen': key, onclick: () => o.pick( key ) },
+					h( 'span', { class: 'tsl-s-screens__screen' }, icon( key ), h( 'span', { text: NAMES[ key ] } ) ), art, name, icon( 'down' ) );
+			} ) );
+			const node = h( 'div', { class: 'tsl-s-each' },
+				h( 'div', { class: 'tsl-s-field tsl-s-field--switch', 'data-control': 'per_screen' }, h( 'label', { class: 'tsl-s-label', for: id, text: t( 'A different layout on each screen' ) } ), box ),
+				rows, help );
+			function update() {
+				const on = !! o.on();
+				box.checked = on;
+				rows.hidden = ! on;
+				help.textContent = on ? t( 'Each screen has its own layout. Choose one to change it.' ) : t( 'The same on a computer, a tablet and a phone: it fits each screen by itself.' );
+				rows.querySelectorAll( '[data-screen]' ).forEach( ( row ) => {
+					const key = row.dataset.screen;
+					const k = o.layoutOf( key ) || 'none';
+					const label = 'none' === k ? t( 'Not shown' ) : o.nameOf( k );
+					row.children[ 2 ].textContent = label;
+					if ( row.dataset.k !== k ) {
+						row.dataset.k = k;
+						row.children[ 1 ].replaceChildren( o.drawing( k ) );
+					}
+					const here = o.here() === key;
+					row.classList.toggle( 'is-here', here );
+					row.setAttribute( 'aria-current', String( here ) );
+					row.setAttribute( 'aria-label', NAMES[ key ] + ': ' + label + '. ' + t( 'Change layout' ) );
+				} );
+			}
+			return { node, update };
+		}
 		// Which groups of settings are open: the panel remembers them, in this browser, for every item.
 		const GROUPS = KEY + 'Groups';
 		const openGroups = new Proxy( store.object( GROUPS ), {
@@ -499,6 +644,9 @@
 			return box;
 		}
 
+
+		const { askCard, askLine, askTell } = window.TaseloAsks( { h, icon, btn, iconBtn, speak } );
+
 		const P = {
 			D, root, api, t, speak, speakSoon, clone, plain, wordsOf, hasWords,
 			h, SVG, icon, btn, iconBtn, store, uid: () => ++uid,
@@ -506,7 +654,7 @@
 			finder, ask, askText, askTicks,
 			closeActions, menuOf, menuToggle,
 			page, wideBtn, backBtn, themeBtn, expand, drawExpanded, height, railBtn, showRail, railAsLeft,
-			folded, keepFolds, fold, openGroups, nameOnce, groupBox,
+			folded, keepFolds, fold, screens, openGroups, nameOnce, groupBox, askCard, askLine, askTell,
 		};
 		// What changes is always asked for anew.
 		Object.defineProperty( P, 'acting', { get: () => acting } );

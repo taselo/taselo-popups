@@ -6,6 +6,8 @@
 
 Popups people don't mind. Notices, bars and signs with the right shape for each screen: a popup on a computer, a sheet that rises from the bottom on a phone, and only one that stops the visitor at a time.
 
+A notice can carry a discount code to copy with one tap, an email sign-up kept on your own site (with a CSV download and WordPress's privacy tools), a countdown, and rules for the days of the week and the hours. Each notice counts how many times it was seen, clicked and closed, without cookies and without recognising anybody.
+
 | | |
 |---|---|
 | ![A popup on a computer, the same notice as a sheet on a phone.](.github/screenshot-1.jpg) | ![Bars at the top give the page room, one under the other.](.github/screenshot-2.jpg) |
@@ -27,7 +29,7 @@ npx esbuild@0.28.2 $(find . -name '*.css') --minify-whitespace --target=esnext -
 It works without this step too. Put this folder in `wp-content/plugins/taselo-popups` and it works.
 
 - `taselo-popups.php` – the plugin.
-- `includes/` – the PHP of the plugin: the panel, the notices, their rules on the site, the block and the Elementor widget.
+- `includes/` – the PHP of the plugin: the panel, the notices, their rules on the site, the sign-ups (`People.php`), the numbers and the forms sent by visitors (`Visitors.php`), the block and the Elementor widget.
 - `layouts/` – the PHP and CSS of each layout: popup, sheet, top bar, bottom bar, floating, corner, ticker and door sign.
 - `blocks/` – the block (`block.json`).
 - `assets/js/` – the panel (`tsl-editor.js`, `tsl-editor-frame.js`) and the notices in the page (`tsl-popups.js`).

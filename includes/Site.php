@@ -123,8 +123,21 @@ final class Site {
 			'stop'  => __( 'Stop the words', 'taselo-popups' ),
 			'play'  => __( 'Let the words run', 'taselo-popups' ),
 			'video' => __( 'Video', 'taselo-popups' ),
+			'copy'  => __( 'Copy', 'taselo-popups' ),
+			'copied' => __( 'Copied', 'taselo-popups' ),
+			'saidCopied' => __( 'The code is copied: paste it at the checkout.', 'taselo-popups' ),
+			'email' => __( 'Write your email address.', 'taselo-popups' ),
+			'agree' => __( 'Tick the box to agree first.', 'taselo-popups' ),
+			'wrong' => __( 'It did not work. Try again.', 'taselo-popups' ),
 		);
-		wp_add_inline_script( 'taselo-popups-view', 'window.taseloNoticeWords=' . wp_json_encode( $words ) . ';', 'before' );
+		// The time of the site, for the days and hours of the notices; and where visitors send back what happens.
+		$site = array(
+			'tz'   => wp_timezone_string(),
+			'off'  => (int) round( (float) wp_timezone()->getOffset( new \DateTime( 'now' ) ) / 60 ),
+			'rest' => esc_url_raw( rest_url( 'taselo/v1/notices/' ) ),
+			'kinds' => Layouts::kinds(), // which layouts stop the visitor, take the focus, move the page
+		);
+		wp_add_inline_script( 'taselo-popups-view', 'window.taseloNoticeWords=' . wp_json_encode( $words ) . ';window.taseloNoticeSite=' . wp_json_encode( $site ) . ';', 'before' );
 	}
 
 	/** What a notice may hold: what a post may, our buttons and drawings, and the fields of a form. */
@@ -154,11 +167,13 @@ final class Site {
 
 	public function write(): void {
 		$out = '';
+		$this->plugin->hold_forms();
 		foreach ( $this->here() as $id => $data ) {
 			$out .= $this->plugin->notice( $data, (string) $id );
 		}
-		if ( '' !== $out ) {
-			echo wp_kses( '<div class="tsl-ntc-all">' . $out . '</div>', self::allowed() );
-		}
+		// Everything of ours is filtered; a form of another plugin goes in after, as that plugin wrote and escaped it (its own styles, scripts and noscript included).
+		$out = '' !== $out ? $this->plugin->forms( wp_kses( '<div class="tsl-ntc-all">' . $out . '</div>', self::allowed() ) ) : $this->plugin->forms( '' );
+		echo $out; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- filtered with wp_kses above; the forms are do_shortcode() output of their own plugins
+
 	}
 }

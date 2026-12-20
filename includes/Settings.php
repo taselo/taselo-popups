@@ -100,7 +100,7 @@ final class Settings {
 		}
 	}
 
-	/** The notices, in the trash too, and what the plugin keeps of them. Pictures stay in the media library. */
+	/** The notices, in the trash too, the sign-ups, and what the plugin keeps of them. Pictures stay in the media library. */
 	private static function clean_here(): void {
 		$all = get_posts(
 			array(
@@ -126,6 +126,7 @@ final class Settings {
 		foreach ( array_unique( $all ) as $id ) {
 			wp_delete_post( (int) $id, true );
 		}
+		People::erase_all(); // the email addresses given in the notices
 		foreach ( array( 'info', 'styles', 'leave', 'who' ) as $name ) {
 			delete_option( 'taselo_popups_' . $name );
 		}

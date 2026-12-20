@@ -49,7 +49,7 @@ final class Editor {
 				'permission_callback' => static fn() => current_user_can( 'manage_options' ),
 			)
 		);
-		foreach ( array( 'preview', 'draft', 'discard', 'create', 'copy', 'rename', 'trash', 'styles' ) as $name ) {
+		foreach ( array( 'preview', 'draft', 'discard', 'create', 'copy', 'rename', 'trash', 'styles', 'numbers' ) as $name ) {
 			register_rest_route(
 				'taselo/v1',
 				'/popups/' . $name,
@@ -60,6 +60,18 @@ final class Editor {
 				)
 			);
 		}
+	}
+
+	/** The numbers of a notice; with reset, back to zero first. */
+	public function numbers( WP_REST_Request $request ): WP_REST_Response {
+		$id = $this->asked( $request->get_param( 'collection' ) );
+		if ( null === $id ) {
+			return $this->gone();
+		}
+		if ( $request->get_param( 'reset' ) ) {
+			Visitors::reset( $id );
+		}
+		return new WP_REST_Response( Visitors::numbers( $id ) );
 	}
 
 	/** The settings of the whole site, for administrators only. */
@@ -84,8 +96,21 @@ final class Editor {
 
 	/** Unsaved data in, HTML out: the notice as the site writes it, to be shown at once in the preview. */
 	public function preview( WP_REST_Request $request ): WP_REST_Response {
-		$clean = $this->plugin->clean( (array) $request->get_param( 'data' ) );
-		return new WP_REST_Response( array( 'html' => $this->plugin->notice( $clean, 'preview' ) ) );
+		$clean  = $this->plugin->clean( (array) $request->get_param( 'data' ) );
+		$sample = '' === trim( (string) $clean['title'] ) && '' === trim( (string) $clean['text'] );
+		if ( $sample ) {
+			// No words yet: the preview shows words for the shape, in grey; the site never has them.
+			$clean['title'] = __( 'Your heading', 'taselo-popups' );
+			$clean['text']  = __( 'A few words for your visitors.', 'taselo-popups' );
+			if ( '' === (string) $clean['button'] && ! $clean['signup'] && '' === (string) $clean['code'] ) {
+				$clean['button'] = __( 'A button', 'taselo-popups' );
+			}
+		}
+		$html = $this->plugin->notice( $clean, 'preview' );
+		if ( $sample ) {
+			$html = (string) preg_replace( '~^<div class="tsl-ntc"~', '<div class="tsl-ntc" data-sample=""', $html, 1 );
+		}
+		return new WP_REST_Response( array( 'html' => $html ) );
 	}
 
 	public function draft( WP_REST_Request $request ): WP_REST_Response {
@@ -198,6 +223,7 @@ final class Editor {
 				'name'  => $name,
 				'pages' => $uses[ $id ] ?? array(),
 				'src'   => Cover::url( (string) $id, (int) ( $info['time'] ?? 0 ) ),
+				'numbers' => Visitors::numbers( (string) $id ),
 			);
 		}
 		return $out;
@@ -235,10 +261,13 @@ final class Editor {
 					'state' => 'on',
 					'items' => array(
 						__( 'Notices and views without limits, and no "made with" line', 'taselo-popups' ),
-						__( 'Eight layouts, one for each screen: Popup, Top bar, Bottom bar, Floating, Corner, Sheet, Ticker and Door sign', 'taselo-popups' ),
-						__( 'A heading, a message, a picture or a video, two buttons, a form of your site, a countdown', 'taselo-popups' ),
+						__( 'Ten layouts for every screen: Popup, Top bar, Bottom bar, Floating, Corner, Side panel, Hint, Sheet, Ticker and Door sign', 'taselo-popups' ),
+						__( 'A heading, a message, a picture or a video, two buttons, a countdown, a form of your site', 'taselo-popups' ),
+						__( 'A discount code that visitors copy with one tap', 'taselo-popups' ),
+						__( 'Email sign-ups kept on your site, with the box to agree, downloaded as a CSV file', 'taselo-popups' ),
 						__( 'When it appears: at once, after scrolling, at a part of the page, when the visitor stops or is about to leave, with a click', 'taselo-popups' ),
-						__( 'Where, for whom, from which day to which, and what happens once it is closed', 'taselo-popups' ),
+						__( 'Where, for whom, from which day to which, on which days of the week and at which hours, and what happens once it is closed', 'taselo-popups' ),
+						__( 'How many saw it, clicked it and closed it, without knowing who', 'taselo-popups' ),
 						__( 'Never two at once: one notice that stops the visitor at a time', 'taselo-popups' ),
 						__( 'My styles: save a look and use it again', 'taselo-popups' ),
 					),
@@ -271,12 +300,15 @@ final class Editor {
 			'options'    => Framework\Options::for_editor( $this->plugin->options(), array() ),
 			'defaults'   => Framework\Options::resolve( $this->plugin->options(), array(), array() ),
 			'layouts'    => $layouts,
-			'stops'      => Layouts::STOPS,
+			'stops'      => Layouts::stops(),
+			'kinds'      => Layouts::kinds(),
 			'styleKeys'  => Plugin::style_keys(),
 			'styles'     => $this->my_styles(),
 			'yours'      => self::yours(), // the colours of the site, chosen in Settings, as a quick style
 			'user'       => get_current_user_id(),
 			'settings'   => current_user_can( 'manage_options' ) ? Settings::now( $this->plugin ) : null,
+			'signups'    => People::allowed() ? array( 'count' => People::count() ) : null, // the email addresses: administrators only
+			'numbers'    => '' !== $collection ? Visitors::numbers( $collection ) : null,
 			'shortcode'  => '[taselo_popups collection="' . $collection . '"]',
 			'anchor'     => '#' . $collection,
 			'frame'      => add_query_arg( self::PAGE, wp_create_nonce( self::PAGE ), home_url( '/' ) ),
@@ -285,6 +317,8 @@ final class Editor {
 			'elementor'  => did_action( 'elementor/loaded' ) > 0,
 			'text'       => Texts::all(),
 		);
+		// The review, the news and one other Taselo plugin, at the top of the list once something of it is on the site (Asks.php).
+		$data['ask'] = $home ? Framework\Asks::data( $this->plugin, (bool) array_filter( array_column( $data['notices'], 'live' ) ) ) : null;
 		/** An add-on adds what its panel needs. */
 		return (array) apply_filters( 'taselo_popups_panel_data', $data );
 	}

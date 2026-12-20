@@ -93,6 +93,14 @@ final class Cover {
 			case 'corner':
 				$notice = '<rect x="126" y="104" width="102" height="64" rx="10" fill="' . $bg . '"/>' . $text( 136, 126, 10, $short( 15 ), 'start' ) . $btn( 136, 146, 44 );
 				break;
+			case 'drawer':
+				$notice = '<rect width="240" height="180" fill="#000" opacity=".35"/><path d="M148 0h80a12 12 0 0 1 12 12v156a12 12 0 0 1-12 12h-80z" fill="' . $bg . '"/>'
+					. $text( 160, 84, 12, $short( 12 ), 'start' ) . $btn( 160, 100, 64 );
+				break;
+			case 'hint':
+				$notice = '<rect x="40" y="36" width="70" height="12" rx="3" fill="#a1a1aa"/><path d="M75 56l7 8h46a10 10 0 0 1 10 10v24a10 10 0 0 1-10 10H38a10 10 0 0 1-10-10V74a10 10 0 0 1 10-10h30z" fill="' . $bg . '"/>'
+					. $text( 40, 90, 11, $short( 15 ), 'start' );
+				break;
 			case 'sheet':
 				$notice = '<path d="M40 112a12 12 0 0 1 12-12h136a12 12 0 0 1 12 12v68H40z" fill="' . $bg . '"/><rect x="108" y="106" width="24" height="3" rx="1.5" fill="' . $ink . '" opacity=".4"/>'
 					. $text( 120, 132, 12, $short( 22 ) ) . $btn( 90, 146, 60 );

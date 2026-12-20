@@ -24,15 +24,34 @@ final class Layouts {
 		'phone'    => '(max-width:600px)',
 	);
 
-	/** Layouts that stop the visitor: only one of them at a time on a page. Bars do not count. */
-	public const STOPS = array( 'popup', 'sheet', 'corner', 'door' );
+	/*
+	 * What a layout is, in its layout.php besides its name: 'stops' (it stops the visitor: one of them at a time on a
+	 * page; bars do not), 'modal' (it takes the focus and keeps it inside until closed), 'push' ('top' or 'bottom': a
+	 * bar that moves the page instead of covering it), 'slim' (a line: short words read best). A layout of an add-on says the same of itself.
+	 */
+
+	/** @return string[] The layouts that stop the visitor. */
+	public static function stops(): array {
+		return array_keys( array_filter( self::all(), static fn( array $l ): bool => ! empty( $l['stops'] ) ) );
+	}
+
+	/** @return array{stops: string[], modal: string[], push: array<string, string>, slim: string[]} What the scripts need to know of them. */
+	public static function kinds(): array {
+		$all = self::all();
+		return array(
+			'stops' => self::stops(),
+			'modal' => array_keys( array_filter( $all, static fn( array $l ): bool => ! empty( $l['modal'] ) ) ),
+			'push'  => array_filter( array_map( static fn( array $l ): string => in_array( $l['push'] ?? '', array( 'top', 'bottom' ), true ) ? (string) $l['push'] : '', $all ) ),
+			'slim'  => array_keys( array_filter( $all, static fn( array $l ): bool => ! empty( $l['slim'] ) ) ),
+		);
+	}
 
 	/** @return array<string, array{label: string, family: string, text: string, css: string|array<string, string>}> */
 	public static function all(): array {
 		static $all = null;
 		if ( null === $all ) {
 			$all = array();
-			foreach ( array( 'popup', 'top', 'bottom', 'floating', 'corner', 'sheet', 'ticker', 'door' ) as $key ) {
+			foreach ( array( 'popup', 'top', 'bottom', 'floating', 'corner', 'drawer', 'hint', 'sheet', 'ticker', 'door' ) as $key ) {
 				$all[ $key ] = (array) require __DIR__ . '/../layouts/' . $key . '/layout.php';
 				$all[ $key ]['css'] ??= __DIR__ . '/../layouts/' . $key . '/' . $key . '.css';
 			}

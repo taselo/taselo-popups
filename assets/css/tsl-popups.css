@@ -115,6 +115,7 @@
 }
 .tsl-ntc .tsl-ntc__btn {
 	display: inline-flex;
+	min-width: 6.5em; /* a short word still makes a button of a good size */
 	align-items: center;
 	justify-content: center;
 	min-height: 44px;
@@ -144,6 +145,45 @@
 }
 .tsl-ntc__form {
 	min-width: 0;
+	text-align: start;
+}
+/* A form of another plugin (Contact Form 7, WPForms…) takes the look of the notice: wide fields, its buttons. */
+.tsl-ntc.tsl-ntc .tsl-ntc__form :is(input[type="text"], input[type="email"], input[type="tel"], input[type="url"], input[type="number"], input[type="date"], select, textarea) {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 100%;
+	min-height: 44px;
+	margin: 4px 0 0;
+	padding: 10px 14px;
+	border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+	border-radius: min(var(--ntc-btn), 12px);
+	background: color-mix(in srgb, var(--ntc-bg) 88%, currentColor);
+	color: inherit;
+	font: inherit;
+	box-shadow: none;
+}
+.tsl-ntc.tsl-ntc .tsl-ntc__form textarea {
+	min-height: 96px;
+	height: 120px;
+	resize: vertical;
+}
+.tsl-ntc.tsl-ntc .tsl-ntc__form :is(input, select, textarea):focus {
+	border-color: var(--ntc-accent);
+	outline: none;
+}
+.tsl-ntc.tsl-ntc .tsl-ntc__form :is(label, legend, .wpforms-field-label, .wpforms-field-sublabel) {
+	color: inherit;
+}
+.tsl-ntc.tsl-ntc .tsl-ntc__form :is(input[type="submit"], button[type="submit"]) {
+	min-height: 44px;
+	padding: 10px 24px;
+	border: 0;
+	border-radius: var(--ntc-btn);
+	background: var(--ntc-accent);
+	color: var(--ntc-on);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
 }
 .tsl-ntc__clock {
 	display: flex;
@@ -162,14 +202,167 @@
 .tsl-ntc__clock span {
 	opacity: 0.85;
 }
+/* A discount code: one tap copies it. */
+.tsl-ntc__code {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 10px;
+	margin: 0;
+}
+.tsl-ntc__code > span:first-child {
+	opacity: 0.85;
+}
+.tsl-ntc .tsl-ntc__copy {
+	display: inline-flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 44px;
+	margin: 0;
+	padding: 6px 8px 6px 16px;
+	border: 2px dashed color-mix(in srgb, currentColor 55%, transparent);
+	border-radius: calc(var(--ntc-btn) * 0.4 + 4px);
+	background: color-mix(in srgb, currentColor 8%, transparent);
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+	transition: border-color 0.2s, background-color 0.2s;
+}
+.tsl-ntc .tsl-ntc__copy b {
+	font-weight: 800;
+	letter-spacing: 0.08em;
+}
+.tsl-ntc__copied {
+	padding: 5px 12px;
+	border-radius: calc(var(--ntc-btn) * 0.3 + 3px);
+	background: var(--ntc-accent);
+	color: var(--ntc-on);
+	font-size: 0.8em;
+	font-weight: 700;
+	transition: background-color 0.2s;
+}
+.tsl-ntc .tsl-ntc__copy:hover {
+	border-color: currentColor;
+}
+.tsl-ntc .tsl-ntc__copy.is-copied {
+	border-style: solid;
+	border-color: var(--ntc-accent);
+}
+/* Said to screen readers only. */
+.tsl-ntc__said:empty,
+.tsl-ntc__code .tsl-ntc__said,
+.tsl-ntc__hide {
+	position: absolute !important;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+/* An email address: the field and its button on one line, the box to tick under them. */
+.tsl-ntc__join {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	min-width: 0;
+	margin: 2px 0 0;
+}
+.tsl-ntc__fields {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.tsl-ntc__field {
+	display: flex;
+	flex: 1 1 180px;
+	min-width: 0;
+	margin: 0;
+}
+.tsl-ntc .tsl-ntc__field input {
+	width: 100%;
+	min-height: 44px;
+	margin: 0;
+	padding: 10px 16px;
+	border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+	border-radius: var(--ntc-btn);
+	background: color-mix(in srgb, var(--ntc-bg) 88%, currentColor);
+	color: inherit;
+	font: inherit;
+	box-shadow: none;
+}
+.tsl-ntc .tsl-ntc__field input::placeholder {
+	color: inherit;
+	opacity: 0.6;
+}
+.tsl-ntc .tsl-ntc__field input:focus {
+	border-color: var(--ntc-accent);
+	outline: none;
+}
+.tsl-ntc .tsl-ntc__field input[aria-invalid="true"],
+.tsl-ntc .tsl-ntc__agree input[aria-invalid="true"] {
+	outline: 2px solid #ef4444;
+	outline-offset: 2px;
+}
+.tsl-ntc__join .tsl-ntc__btn {
+	flex: 1 0 auto; /* under the fields, when they leave it no room: as wide as they are */
+}
+.tsl-ntc__agree {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	margin: 0;
+	font-size: 0.85em;
+	line-height: 1.35;
+	cursor: pointer;
+}
+.tsl-ntc .tsl-ntc__agree input {
+	flex: none;
+	width: 20px;
+	height: 20px;
+	margin: 0;
+	accent-color: var(--ntc-accent);
+}
+.tsl-ntc__policy {
+	margin: -4px 0 0 30px;
+	font-size: 0.8em;
+}
+.tsl-ntc__policy a {
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 0.15em;
+}
+.tsl-ntc__trap {
+	position: absolute !important;
+	left: -9999px;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+}
+.tsl-ntc__join .tsl-ntc__said {
+	margin: 0;
+	font-size: 0.85em;
+	font-weight: 600;
+}
+.tsl-ntc__thanks {
+	margin: 0;
+	font-size: 1.05em;
+	font-weight: 700;
+}
+.tsl-ntc__thanks:focus {
+	outline: none;
+}
+.tsl-ntc__join.is-busy .tsl-ntc__btn {
+	opacity: 0.6;
+	pointer-events: none;
+}
 /* The words that run, for Ticker only. */
 .tsl-ntc__run {
 	display: none;
 }
-.tsl-ntc__pause {
+.tsl-ntc .tsl-ntc__pause {
 	display: none;
 }
-.tsl-ntc__x {
+.tsl-ntc .tsl-ntc__x {
 	position: absolute;
 	top: 8px;
 	inset-inline-end: 8px;
@@ -188,7 +381,7 @@
 	opacity: 0.8;
 	transition: opacity 0.2s, background-color 0.2s;
 }
-.tsl-ntc__x:hover {
+.tsl-ntc .tsl-ntc__x:hover {
 	opacity: 1;
 	background: color-mix(in srgb, currentColor 14%, transparent);
 }
@@ -204,7 +397,7 @@
 	stroke-linejoin: round;
 }
 @media (pointer: coarse) {
-	.tsl-ntc__x {
+	.tsl-ntc .tsl-ntc__x {
 		width: 44px;
 		height: 44px;
 		top: 4px;
@@ -221,7 +414,7 @@
 }
 
 /* A closed notice can wait in a small sign in the corner, instead of coming back by itself. */
-.tsl-ntc__sign {
+.tsl-ntc .tsl-ntc__sign {
 	position: fixed;
 	inset-inline-start: 18px;
 	bottom: calc(18px + var(--at, 0) * 58px);
@@ -284,6 +477,10 @@ body.tsl-ntc-push {
 @media (prefers-reduced-motion: reduce) {
 	.tsl-ntc,
 	.tsl-ntc *,
+	.tsl-ntc::before,
+	.tsl-ntc::after,
+	.tsl-ntc *::before,
+	.tsl-ntc *::after,
 	.tsl-ntc__sign,
 	body.tsl-ntc-moves {
 		transition: none !important;
@@ -297,4 +494,24 @@ body.tsl-ntc-push {
 	overflow: hidden;
 	clip: rect(0 0 0 0);
 	white-space: nowrap;
+}
+
+/* How it comes in: Gentle is each layout's own way; Lively overshoots a little and settles; Still only fades. */
+.tsl-ntc[data-motion="lively"] { --ntc-ease: cubic-bezier(0.34, 1.5, 0.5, 1); }
+.tsl-ntc.tsl-ntc.tsl-ntc.tsl-ntc[data-motion="still"] .tsl-ntc__box { animation: none; transition: opacity 0.3s ease, transform 0.3s var(--ntc-ease); }
+.tsl-ntc.tsl-ntc.tsl-ntc.tsl-ntc[data-motion="still"]:not(.is-in) .tsl-ntc__box { transform: none; opacity: 0; }
+
+/* In the panel only: words for the shape of a notice that has none yet. */
+.tsl-ntc[data-sample] .tsl-ntc__words, .tsl-ntc[data-sample] .tsl-ntc__run { opacity: 0.5; }
+
+/* A theme's own look for buttons (a border, its colour) never reaches the notice's small buttons. */
+.tsl-ntc :is(.tsl-ntc__x, .tsl-ntc__pause, .tsl-ntc__sign) {
+	border: 0;
+	box-shadow: none;
+	text-transform: none;
+	line-height: 1;
+}
+.tsl-ntc :is(.tsl-ntc__x, .tsl-ntc__pause) {
+	background: transparent;
+	color: inherit;
 }

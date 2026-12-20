@@ -17,6 +17,9 @@ defined( 'ABSPATH' ) || exit;
 final class Plugin extends Framework\Plugin {
 
 	private ?Notice_Store $notices = null;
+	/** Forms of other plugins in the notices written on this page, by slot: they go in after the notices are filtered, as their plugin wrote them. @var array<string, string> */
+	private array $forms = array();
+	private bool $hold = false;
 
 	/** Who makes the notices: chosen in the Settings of the panel. Administrators always can. */
 	public function capability(): string {
@@ -82,40 +85,57 @@ final class Plugin extends Framework\Plugin {
 		return (array) apply_filters(
 			'taselo_popups_options',
 			array(
-				array( 'key' => 'layout', 'type' => 'select', 'label' => __( 'On a computer', 'taselo-popups' ), 'panel' => $layout, 'choices' => $layouts, 'default' => 'popup' ),
+				array( 'key' => 'layout', 'type' => 'select', 'label' => __( 'Layout', 'taselo-popups' ), 'panel' => $layout, 'choices' => $layouts, 'default' => 'popup' ),
+				array( 'key' => 'per_screen', 'type' => 'toggle', 'label' => __( 'A different layout on each screen', 'taselo-popups' ), 'panel' => $layout, 'default' => false ),
 				array( 'key' => 'layout_tablet', 'type' => 'select', 'label' => __( 'On a tablet', 'taselo-popups' ), 'panel' => $layout, 'choices' => $layouts, 'default' => 'popup' ),
-				array( 'key' => 'layout_phone', 'type' => 'select', 'label' => __( 'On a phone', 'taselo-popups' ), 'panel' => $layout, 'choices' => $layouts, 'default' => 'sheet', 'help' => __( 'On a phone a sheet from the foot covers less, and Google prefers it.', 'taselo-popups' ) ),
-				array( 'key' => 'side', 'type' => 'segmented', 'label' => __( 'Corner', 'taselo-popups' ), 'panel' => $layout, 'choices' => array( 'start' => __( 'Left', 'taselo-popups' ), 'end' => __( 'Right', 'taselo-popups' ) ), 'default' => 'end', 'show_if' => $with( 'corner' ) ),
-				array( 'key' => 'picture_place', 'type' => 'segmented', 'label' => __( 'Picture', 'taselo-popups' ), 'panel' => $layout, 'choices' => array( 'above' => __( 'Above the words', 'taselo-popups' ), 'beside' => __( 'Beside them', 'taselo-popups' ) ), 'default' => 'above', 'show_if' => array( 'all', array( array( 'picture', array( '!' ) ), $with( 'popup' ) ) ), 'help' => __( 'Beside: in Popup, on a computer and a tablet.', 'taselo-popups' ) ),
+				array( 'key' => 'layout_phone', 'type' => 'select', 'label' => __( 'On a phone', 'taselo-popups' ), 'panel' => $layout, 'choices' => $layouts, 'default' => 'popup' ),
+				array( 'key' => 'side', 'type' => 'segmented', 'label' => __( 'Side', 'taselo-popups' ), 'panel' => $layout, 'choices' => array( 'start' => __( 'Left', 'taselo-popups' ), 'end' => __( 'Right', 'taselo-popups' ) ), 'default' => 'end', 'show_if' => $with( 'corner', 'drawer' ) ),
+				array( 'key' => 'hint_at', 'type' => 'text', 'label' => __( 'The part it points at', 'taselo-popups' ), 'panel' => $layout, 'default' => '', 'placeholder' => '#gift-cards', 'show_if' => $with( 'hint' ), 'help' => __( 'An id or class, such as #gift-cards.', 'taselo-popups' ) ),
+				array( 'key' => 'picture_place', 'type' => 'segmented', 'label' => __( 'Picture', 'taselo-popups' ), 'panel' => $layout, 'choices' => array( 'above' => __( 'Above the words', 'taselo-popups' ), 'beside' => __( 'Beside them', 'taselo-popups' ) ), 'default' => 'above', 'show_if' => array( 'all', array( array( 'picture', array( '!' ) ), $with( 'popup' ) ) ), 'help' => __( 'On a phone it stays above.', 'taselo-popups' ) ),
+				array( 'key' => 'place', 'type' => 'segmented', 'label' => __( 'Position', 'taselo-popups' ), 'panel' => $layout, 'choices' => array( 'start' => __( 'Left', 'taselo-popups' ), 'center' => __( 'Middle', 'taselo-popups' ), 'end' => __( 'Right', 'taselo-popups' ) ), 'default' => 'center', 'show_if' => $with( 'floating', 'door' ) ),
+				array( 'key' => 'words_at', 'type' => 'segmented', 'label' => __( 'Words', 'taselo-popups' ), 'panel' => $layout, 'choices' => array( 'start' => __( 'On the left', 'taselo-popups' ), 'center' => __( 'In the middle', 'taselo-popups' ) ), 'default' => 'center', 'show_if' => $with( 'top', 'bottom' ) ),
+				array( 'key' => 'edge', 'type' => 'segmented', 'label' => __( 'Top or bottom', 'taselo-popups' ), 'panel' => $layout, 'choices' => array( 'bottom' => __( 'Bottom', 'taselo-popups' ), 'top' => __( 'Top', 'taselo-popups' ) ), 'default' => 'bottom', 'show_if' => $with( 'corner' ) ),
+				array( 'key' => 'shape', 'type' => 'segmented', 'label' => __( 'Shape', 'taselo-popups' ), 'panel' => $layout, 'choices' => array( 'soft' => __( 'Rounded', 'taselo-popups' ), 'leaf' => __( 'Leaf', 'taselo-popups' ), 'ticket' => __( 'Ticket', 'taselo-popups' ), 'cloud' => __( 'Cloud', 'taselo-popups' ) ), 'default' => 'soft', 'show_if' => $with( 'popup', 'corner', 'door' ) ),
+				array( 'key' => 'shape_bar', 'type' => 'segmented', 'label' => __( 'Shape', 'taselo-popups' ), 'panel' => $layout, 'choices' => array( 'soft' => __( 'Rounded', 'taselo-popups' ), 'pill' => __( 'Pill', 'taselo-popups' ), 'ticket' => __( 'Ticket', 'taselo-popups' ) ), 'default' => 'soft', 'show_if' => $with( 'floating', 'hint' ) ),
+				array( 'key' => 'shape_edge', 'type' => 'segmented', 'label' => __( 'Shape', 'taselo-popups' ), 'panel' => $layout, 'choices' => array( 'straight' => __( 'Straight', 'taselo-popups' ), 'rounded' => __( 'Rounded', 'taselo-popups' ), 'awning' => __( 'Awning', 'taselo-popups' ) ), 'default' => 'straight', 'show_if' => $with( 'top', 'bottom', 'ticker' ), 'help' => __( 'Awning: a scalloped edge, like the awning of a shop.', 'taselo-popups' ) ),
+				array( 'key' => 'shape_side', 'type' => 'segmented', 'label' => __( 'Shape', 'taselo-popups' ), 'panel' => $layout, 'choices' => array( 'straight' => __( 'Straight', 'taselo-popups' ), 'rounded' => __( 'Rounded', 'taselo-popups' ), 'awning' => __( 'Awning', 'taselo-popups' ) ), 'default' => 'rounded', 'show_if' => $with( 'sheet', 'drawer' ), 'help' => __( 'Awning: a scalloped edge, like the awning of a shop.', 'taselo-popups' ) ),
 
 				array( 'key' => 'bg', 'type' => 'color', 'label' => __( 'Background', 'taselo-popups' ), 'panel' => $scene, 'default' => '#0a0a0a' ),
-				array( 'key' => 'ink', 'type' => 'color', 'label' => __( 'Text', 'taselo-popups' ), 'panel' => $scene, 'default' => '', 'help' => __( 'Automatic: white or black, whichever reads better on the background.', 'taselo-popups' ) ),
+				array( 'key' => 'ink', 'type' => 'color', 'label' => __( 'Text', 'taselo-popups' ), 'panel' => $scene, 'default' => '', 'help' => __( 'Automatic: white or black, whichever reads better.', 'taselo-popups' ) ),
 				array( 'key' => 'accent', 'type' => 'color', 'label' => __( 'Buttons', 'taselo-popups' ), 'panel' => $scene, 'default' => '#f59e0b' ),
-				array( 'key' => 'veil', 'type' => 'toggle', 'label' => __( 'The page goes dark behind it', 'taselo-popups' ), 'panel' => $scene, 'default' => true, 'show_if' => $with( 'popup' ), 'help' => __( 'On the screens where it is a Popup.', 'taselo-popups' ) ),
+				array( 'key' => 'veil', 'type' => 'toggle', 'label' => __( 'The page goes dark behind it', 'taselo-popups' ), 'panel' => $scene, 'default' => true, 'show_if' => $with( 'popup', 'drawer' ) ),
 				array( 'key' => 'shadow', 'type' => 'toggle', 'label' => __( 'Shadow', 'taselo-popups' ), 'panel' => $scene, 'default' => true ),
 
-				array( 'key' => 'speed', 'type' => 'segmented', 'label' => __( 'Speed of the words', 'taselo-popups' ), 'panel' => $moving, 'choices' => array( 'slow' => __( 'Slow', 'taselo-popups' ), 'normal' => __( 'Normal', 'taselo-popups' ), 'fast' => __( 'Fast', 'taselo-popups' ) ), 'default' => 'normal', 'show_if' => $with( 'ticker' ), 'help' => __( 'They stand still for visitors who asked their device for less movement.', 'taselo-popups' ) ),
+				array( 'key' => 'motion', 'type' => 'segmented', 'label' => __( 'How it comes in', 'taselo-popups' ), 'panel' => $moving, 'choices' => array( 'gentle' => __( 'Gentle', 'taselo-popups' ), 'lively' => __( 'Lively', 'taselo-popups' ), 'still' => __( 'Still', 'taselo-popups' ) ), 'default' => 'gentle', 'help' => __( 'Still: it only fades in.', 'taselo-popups' ) ),
+				array( 'key' => 'speed', 'type' => 'segmented', 'label' => __( 'Speed of the words', 'taselo-popups' ), 'panel' => $moving, 'choices' => array( 'slow' => __( 'Slow', 'taselo-popups' ), 'normal' => __( 'Normal', 'taselo-popups' ), 'fast' => __( 'Fast', 'taselo-popups' ) ), 'default' => 'normal', 'show_if' => $with( 'ticker' ) ),
 
-				array( 'key' => 'size', 'type' => 'range', 'label' => __( 'Text size', 'taselo-popups' ), 'panel' => $texts, 'min' => 12, 'max' => 24, 'unit' => 'px', 'default' => null, 'nullable' => true, 'help' => __( 'Automatic: 16 px, or the size your theme uses.', 'taselo-popups' ) ),
+				array( 'key' => 'size', 'type' => 'range', 'label' => __( 'Text size', 'taselo-popups' ), 'panel' => $texts, 'min' => 12, 'max' => 24, 'unit' => 'px', 'default' => null, 'nullable' => true ),
 				array( 'key' => 'buttons', 'type' => 'segmented', 'label' => __( 'Shape of the buttons', 'taselo-popups' ), 'panel' => $texts, 'choices' => array( 'round' => __( 'Round', 'taselo-popups' ), 'soft' => __( 'Soft', 'taselo-popups' ), 'square' => __( 'Square', 'taselo-popups' ) ), 'default' => 'round' ),
 
 				array( 'key' => 'radius', 'type' => 'range', 'label' => __( 'Round corners', 'taselo-popups' ), 'panel' => $page, 'min' => 0, 'max' => 32, 'unit' => 'px', 'default' => 16 ),
-				array( 'key' => 'width_fit', 'type' => 'segmented', 'label' => __( 'Width', 'taselo-popups' ), 'panel' => $page, 'choices' => array( 'auto' => __( 'Automatic', 'taselo-popups' ), 'own' => __( 'Custom', 'taselo-popups' ) ), 'default' => 'auto', 'help' => __( 'Automatic: each layout has the width that suits it. Bars are always as wide as the screen.', 'taselo-popups' ) ),
+				array( 'key' => 'width_fit', 'type' => 'segmented', 'label' => __( 'Width', 'taselo-popups' ), 'panel' => $page, 'choices' => array( 'auto' => __( 'Automatic', 'taselo-popups' ), 'own' => __( 'Custom', 'taselo-popups' ) ), 'default' => 'auto', 'help' => __( 'Bars are always as wide as the screen.', 'taselo-popups' ) ),
 				array( 'key' => 'max_width', 'type' => 'range', 'label' => __( 'Largest width', 'taselo-popups' ), 'panel' => $page, 'min' => 240, 'max' => 1200, 'step' => 10, 'unit' => 'px', 'default' => 460, 'show_if' => array( 'width_fit', array( 'own' ) ) ),
-				array( 'key' => 'height_fit', 'type' => 'segmented', 'label' => __( 'Height', 'taselo-popups' ), 'panel' => $page, 'choices' => array( 'auto' => __( 'Automatic', 'taselo-popups' ), 'own' => __( 'Custom', 'taselo-popups' ) ), 'default' => 'auto', 'help' => __( 'Automatic: as tall as its words, never taller than the screen; beyond that, it scrolls.', 'taselo-popups' ) ),
+				array( 'key' => 'height_fit', 'type' => 'segmented', 'label' => __( 'Height', 'taselo-popups' ), 'panel' => $page, 'choices' => array( 'auto' => __( 'Automatic', 'taselo-popups' ), 'own' => __( 'Custom', 'taselo-popups' ) ), 'default' => 'auto' ),
 				array( 'key' => 'max_height', 'type' => 'range', 'label' => __( 'Largest height', 'taselo-popups' ), 'panel' => $page, 'min' => 160, 'max' => 1200, 'step' => 10, 'unit' => 'px', 'default' => 600, 'show_if' => array( 'height_fit', array( 'own' ) ) ),
 
-				array( 'key' => 'title', 'type' => 'text', 'label' => __( 'Heading', 'taselo-popups' ), 'panel' => $message, 'default' => '', 'help' => __( 'Bars show it in bold before the message.', 'taselo-popups' ) ),
-				array( 'key' => 'text', 'type' => 'text', 'ui' => 'area', 'label' => __( 'Message', 'taselo-popups' ), 'panel' => $message, 'default' => '', 'help' => __( 'Bars show the first paragraph only.', 'taselo-popups' ) ),
-				array( 'key' => 'picture', 'type' => 'media', 'label' => __( 'Picture', 'taselo-popups' ), 'panel' => $message, 'default' => '', 'media_types' => array( 'image' ), 'help' => __( 'Bars do not show it.', 'taselo-popups' ) ),
+				array( 'key' => 'title', 'type' => 'text', 'label' => __( 'Heading', 'taselo-popups' ), 'panel' => $message, 'default' => '', 'placeholder' => __( 'Your heading', 'taselo-popups' ) ),
+				array( 'key' => 'text', 'type' => 'text', 'ui' => 'area', 'label' => __( 'Message', 'taselo-popups' ), 'panel' => $message, 'default' => '', 'placeholder' => __( 'A few words for your visitors.', 'taselo-popups' ), 'help' => __( 'Bars show the first paragraph only.', 'taselo-popups' ) ),
+				array( 'key' => 'picture', 'type' => 'media', 'label' => __( 'Picture', 'taselo-popups' ), 'panel' => $message, 'default' => '', 'media_types' => array( 'image' ), 'help' => __( 'Bars and Hint do not show it.', 'taselo-popups' ) ),
 				array( 'key' => 'picture_alt', 'type' => 'text', 'label' => __( 'What the picture shows', 'taselo-popups' ), 'panel' => $message, 'default' => '', 'show_if' => array( 'picture', array( '!' ) ), 'help' => __( 'For who cannot see it. Empty if it is only decoration.', 'taselo-popups' ) ),
-				array( 'key' => 'video', 'type' => 'url', 'label' => __( 'Video from YouTube', 'taselo-popups' ), 'panel' => $message, 'default' => '', 'placeholder' => 'https://www.youtube.com/watch?v=…', 'help' => __( 'Its address. It loads only when the notice opens.', 'taselo-popups' ) ),
+				array( 'key' => 'video', 'type' => 'url', 'label' => __( 'Video from YouTube', 'taselo-popups' ), 'panel' => $message, 'default' => '', 'placeholder' => 'https://www.youtube.com/watch?v=…' ),
 				array( 'key' => 'button', 'type' => 'text', 'label' => __( 'Button', 'taselo-popups' ), 'panel' => $message, 'default' => '', 'placeholder' => __( 'Shop the sale', 'taselo-popups' ) ),
 				array( 'key' => 'link', 'type' => 'url', 'label' => __( 'Where it goes', 'taselo-popups' ), 'panel' => $message, 'default' => '', 'show_if' => array( 'button', array( '!' ) ), 'help' => __( 'Empty: the button closes the notice.', 'taselo-popups' ) ),
 				array( 'key' => 'button2', 'type' => 'text', 'label' => __( 'Second button', 'taselo-popups' ), 'panel' => $message, 'default' => '', 'show_if' => array( 'button', array( '!' ) ) ),
 				array( 'key' => 'link2', 'type' => 'url', 'label' => __( 'Where the second goes', 'taselo-popups' ), 'panel' => $message, 'default' => '', 'show_if' => array( 'all', array( array( 'button', array( '!' ) ), array( 'button2', array( '!' ) ) ) ), 'help' => __( 'Empty: it closes the notice.', 'taselo-popups' ) ),
-				array( 'key' => 'form', 'type' => 'text', 'label' => __( 'A form of your site', 'taselo-popups' ), 'panel' => $message, 'default' => '', 'placeholder' => '[contact-form-7 id="…"]', 'help' => __( 'Its shortcode, from Contact Form 7, WPForms, MailPoet or another plugin.', 'taselo-popups' ) ),
-				array( 'key' => 'until', 'type' => 'date', 'label' => __( 'Countdown to', 'taselo-popups' ), 'panel' => $message, 'default' => '', 'help' => __( 'A real day and time, of your site. When it comes, the countdown goes.', 'taselo-popups' ) ),
+				array( 'key' => 'form', 'type' => 'text', 'label' => __( 'A form of your site', 'taselo-popups' ), 'panel' => $message, 'default' => '', 'placeholder' => '[contact-form-7 id="…"]', 'help' => __( 'Its shortcode, from Contact Form 7, WPForms or another plugin.', 'taselo-popups' ) ),
+				array( 'key' => 'code', 'type' => 'text', 'label' => __( 'Discount code', 'taselo-popups' ), 'panel' => $message, 'default' => '', 'placeholder' => 'WELCOME10', 'help' => __( 'Create it in your shop first: the notice only shows it.', 'taselo-popups' ) ),
+				array( 'key' => 'code_words', 'type' => 'text', 'label' => __( 'Words before it', 'taselo-popups' ), 'panel' => $message, 'default' => '', 'placeholder' => __( 'Your code', 'taselo-popups' ), 'show_if' => array( 'code', array( '!' ) ) ),
+				array( 'key' => 'signup', 'type' => 'toggle', 'label' => __( 'Ask for an email address', 'taselo-popups' ), 'panel' => $message, 'default' => false, 'help' => __( 'The addresses stay on your site, in Sign-ups.', 'taselo-popups' ) ),
+				array( 'key' => 'signup_name', 'type' => 'toggle', 'label' => __( 'Ask for the name too', 'taselo-popups' ), 'panel' => $message, 'default' => false, 'show_if' => array( 'signup', array( 'true' ) ) ),
+				array( 'key' => 'signup_button', 'type' => 'text', 'label' => __( 'Its button', 'taselo-popups' ), 'panel' => $message, 'default' => '', 'placeholder' => __( 'Sign up', 'taselo-popups' ), 'show_if' => array( 'signup', array( 'true' ) ) ),
+				array( 'key' => 'signup_consent', 'type' => 'text', 'label' => __( 'What they agree to', 'taselo-popups' ), 'panel' => $message, 'default' => '', 'placeholder' => __( 'I agree to get emails with news and offers. I can stop them at any time.', 'taselo-popups' ), 'show_if' => array( 'signup', array( 'true' ) ), 'help' => __( 'Nobody is signed up without ticking it. Your privacy policy is linked after it.', 'taselo-popups' ) ),
+				array( 'key' => 'signup_thanks', 'type' => 'text', 'label' => __( 'Once signed up', 'taselo-popups' ), 'panel' => $message, 'default' => '', 'placeholder' => __( 'Thank you: you are on the list.', 'taselo-popups' ), 'show_if' => array( 'signup', array( 'true' ) ), 'help' => __( 'Who has signed up does not see this notice again.', 'taselo-popups' ) ),
+				array( 'key' => 'until', 'type' => 'date', 'label' => __( 'Countdown to', 'taselo-popups' ), 'panel' => $message, 'default' => '', 'help' => __( 'A day and time of your site.', 'taselo-popups' ) ),
 				array( 'key' => 'until_time', 'type' => 'text', 'ui' => 'time', 'label' => __( 'At', 'taselo-popups' ), 'panel' => $message, 'default' => '00:00', 'show_if' => array( 'until', array( '!' ) ) ),
 				array( 'key' => 'until_words', 'type' => 'text', 'label' => __( 'Words before it', 'taselo-popups' ), 'panel' => $message, 'default' => '', 'placeholder' => __( 'Ends in', 'taselo-popups' ), 'show_if' => array( 'until', array( '!' ) ) ),
 
@@ -130,20 +150,23 @@ final class Plugin extends Framework\Plugin {
 				array( 'key' => 'delay', 'type' => 'range', 'label' => __( 'After', 'taselo-popups' ), 'panel' => $rules, 'min' => 0, 'max' => 60, 'unit' => 's', 'default' => 2, 'show_if' => array( 'on', array( 'load' ) ) ),
 				array( 'key' => 'scroll', 'type' => 'range', 'label' => __( 'How far down', 'taselo-popups' ), 'panel' => $rules, 'min' => 10, 'max' => 100, 'step' => 5, 'unit' => '%', 'default' => 50, 'show_if' => array( 'on', array( 'scroll' ) ) ),
 				array( 'key' => 'idle', 'type' => 'range', 'label' => __( 'Still for', 'taselo-popups' ), 'panel' => $rules, 'min' => 5, 'max' => 120, 'step' => 5, 'unit' => 's', 'default' => 30, 'show_if' => array( 'on', array( 'idle' ) ) ),
-				array( 'key' => 'target', 'type' => 'text', 'label' => __( 'Which part', 'taselo-popups' ), 'panel' => $rules, 'default' => '', 'placeholder' => '#prices', 'show_if' => array( 'on', array( 'reach', 'click' ) ), 'help' => __( 'Its id or class, such as #prices or .offer. Links to the address in Use it open it too.', 'taselo-popups' ) ),
+				array( 'key' => 'target', 'type' => 'text', 'label' => __( 'Which part', 'taselo-popups' ), 'panel' => $rules, 'default' => '', 'placeholder' => '#prices', 'show_if' => array( 'on', array( 'reach', 'click' ) ), 'help' => __( 'An id or class, such as #prices.', 'taselo-popups' ) ),
 				array( 'key' => 'where', 'type' => 'segmented', 'label' => __( 'Where', 'taselo-popups' ), 'panel' => $rules, 'choices' => array( 'all' => __( 'Everywhere', 'taselo-popups' ), 'home' => __( 'Home page', 'taselo-popups' ), 'only' => __( 'Only on', 'taselo-popups' ), 'not' => __( 'Not on', 'taselo-popups' ) ), 'default' => 'all' ),
-				array( 'key' => 'who', 'type' => 'segmented', 'label' => __( 'For whom', 'taselo-popups' ), 'panel' => $rules, 'choices' => array( 'all' => __( 'Everyone', 'taselo-popups' ), 'out' => __( 'Visitors', 'taselo-popups' ), 'in' => __( 'Logged in', 'taselo-popups' ) ), 'default' => 'all', 'help' => __( 'Visitors: who has not logged in to your site.', 'taselo-popups' ) ),
+				array( 'key' => 'who', 'type' => 'segmented', 'label' => __( 'For whom', 'taselo-popups' ), 'panel' => $rules, 'choices' => array( 'all' => __( 'Everyone', 'taselo-popups' ), 'out' => __( 'Visitors', 'taselo-popups' ), 'in' => __( 'Logged in', 'taselo-popups' ) ), 'default' => 'all', 'help' => __( 'Visitors: not logged in.', 'taselo-popups' ) ),
 				array( 'key' => 'from', 'type' => 'date', 'label' => __( 'From', 'taselo-popups' ), 'panel' => $rules, 'default' => '', 'help' => __( 'Empty: from now.', 'taselo-popups' ) ),
-				array( 'key' => 'to', 'type' => 'date', 'label' => __( 'To', 'taselo-popups' ), 'panel' => $rules, 'default' => '', 'help' => __( 'Empty: until you turn it off. The last day is included.', 'taselo-popups' ) ),
+				array( 'key' => 'to', 'type' => 'date', 'label' => __( 'To', 'taselo-popups' ), 'panel' => $rules, 'default' => '', 'help' => __( 'Empty: until you turn it off.', 'taselo-popups' ) ),
+				array( 'key' => 'weekdays', 'type' => 'text', 'label' => __( 'Days of the week', 'taselo-popups' ), 'panel' => $rules, 'default' => '' ),
+				array( 'key' => 'hours_from', 'type' => 'text', 'ui' => 'time', 'label' => __( 'From the hour', 'taselo-popups' ), 'panel' => $rules, 'default' => '', 'help' => __( 'Empty: all day.', 'taselo-popups' ) ),
+				array( 'key' => 'hours_to', 'type' => 'text', 'ui' => 'time', 'label' => __( 'To the hour', 'taselo-popups' ), 'panel' => $rules, 'default' => '', 'help' => __( 'Past midnight works too: 22:00 to 02:00.', 'taselo-popups' ) ),
 				array( 'key' => 'again', 'type' => 'select', 'label' => __( 'Once it is closed', 'taselo-popups' ), 'panel' => $rules, 'choices' => array(
 					'sign'  => __( 'It waits in a small sign in the corner', 'taselo-popups' ),
 					'page'  => __( 'It comes back on the next page', 'taselo-popups' ),
 					'day'   => __( 'It comes back the next day', 'taselo-popups' ),
 					'week'  => __( 'It comes back after a week', 'taselo-popups' ),
 					'never' => __( 'It does not come back', 'taselo-popups' ),
-				), 'default' => 'day', 'help' => __( 'With the sign nothing is lost: visitors open it again when they want.', 'taselo-popups' ) ),
+				), 'default' => 'day' ),
 
-				array( 'key' => 'active', 'type' => 'toggle', 'label' => __( 'On the site', 'taselo-popups' ), 'panel' => $use, 'default' => true, 'help' => __( 'Off: it waits here, with all its settings, until you turn it on and publish.', 'taselo-popups' ) ),
+				array( 'key' => 'active', 'type' => 'toggle', 'label' => __( 'On the site', 'taselo-popups' ), 'panel' => $use, 'default' => true, 'help' => __( 'Off: it waits here until you turn it on.', 'taselo-popups' ) ),
 			),
 			array(
 				'layout'  => $layout,
@@ -211,14 +234,22 @@ final class Plugin extends Framework\Plugin {
 
 	/** The data of a notice, cleaned. Saves nothing. */
 	public function clean( array $data ): array {
-		$out = Framework\Options::resolve( $this->options(), array(), $data );
+		$out = self::one_layout( Framework\Options::resolve( $this->options(), array(), Framework\Screens::before( $data ) ) );
 		// The message keeps its lines, and a few marks: bold, italic, links.
 		$out['text'] = mb_substr( trim( wp_kses( str_replace( "\r", '', (string) ( $data['text'] ?? '' ) ), self::marks() ) ), 0, 3000 );
-		foreach ( array( 'title' => 120, 'button' => 60, 'button2' => 60, 'picture_alt' => 200, 'until_words' => 60, 'target' => 120, 'form' => 300 ) as $key => $most ) {
+		foreach ( array( 'title' => 120, 'button' => 60, 'button2' => 60, 'picture_alt' => 200, 'until_words' => 60, 'target' => 120, 'hint_at' => 120, 'form' => 300, 'code' => 40, 'code_words' => 60, 'signup_button' => 40, 'signup_consent' => 300, 'signup_thanks' => 160 ) as $key => $most ) {
 			$out[ $key ] = mb_substr( (string) $out[ $key ], 0, $most );
+		}
+		$out['code']       = (string) preg_replace( '~\s+~', '', $out['code'] ); // a code has no spaces
+		$days              = array_unique( str_split( (string) preg_replace( '~[^1-7]~', '', (string) $out['weekdays'] ) ) );
+		sort( $days );
+		$out['weekdays']   = 7 === count( $days ) ? '' : implode( '', $days ); // all seven: every day, as none
+		foreach ( array( 'hours_from', 'hours_to' ) as $key ) {
+			$out[ $key ] = preg_match( '~^([01]\d|2[0-3]):[0-5]\d$~', (string) $out[ $key ] ) ? $out[ $key ] : '';
 		}
 		$out['until_time'] = preg_match( '~^([01]\d|2[0-3]):[0-5]\d$~', (string) $out['until_time'] ) ? $out['until_time'] : '00:00';
 		$out['target']     = (string) preg_replace( '~[^\w\s#.,:>\[\]="\'-]~u', '', $out['target'] ); // a CSS selector, no more
+		$out['hint_at']    = (string) preg_replace( '~[^\w\s#.,:>\[\]="\'-]~u', '', $out['hint_at'] );
 		$out['form']       = preg_match( '~^\[[a-z0-9_-]+(\s[^\[\]]*)?\]$~i', trim( $out['form'] ) ) ? trim( $out['form'] ) : ''; // one shortcode
 		$out['video']      = '' !== self::youtube( (string) $out['video'] ) ? $out['video'] : '';
 		$places            = array();
@@ -255,6 +286,8 @@ final class Plugin extends Framework\Plugin {
 		add_filter( 'map_meta_cap', array( Notice_Store::class, 'caps' ), 10, 4 );
 		( new Editor( $this ) )->register();
 		( new Site( $this ) )->register();
+		( new Visitors( $this ) )->register();
+		People::register();
 		Logo::register();
 		add_action( 'elementor/widgets/register', fn( $widgets ) => $widgets->register( new Elementor_Widget() ) );
 		add_action(
@@ -287,12 +320,36 @@ final class Plugin extends Framework\Plugin {
 	 * @return array{computer: string, tablet: string, phone: string}
 	 */
 	public static function screens( array $o ): array {
-		$phone = (string) ( $o['layout_phone'] ?? 'sheet' );
+		$o     = self::one_layout( $o );
+		$phone = (string) $o['layout_phone'];
 		return array(
-			'computer' => (string) ( $o['layout'] ?? 'popup' ),
-			'tablet'   => (string) ( $o['layout_tablet'] ?? 'popup' ),
+			'computer' => (string) $o['layout'],
+			'tablet'   => (string) $o['layout_tablet'],
 			'phone'    => 'popup' === $phone && 'load' === ( $o['on'] ?? 'load' ) ? 'sheet' : $phone,
 		);
+	}
+
+	/**
+	 * The layout of each screen (Framework\Screens): one for every screen, fitting itself to each, unless the notice
+	 * has "A different layout on each screen". A screen can leave it out ('none').
+	 */
+	public static function one_layout( array $o ): array {
+		return Framework\Screens::apply( $o, Layouts::all(), 'popup', true );
+	}
+
+	/**
+	 * What the options of an add-on's layouts tell the notice, as data-o-<key>: the add-on reads them on the page.
+	 *
+	 * @param array<string, mixed> $o The options of the notice.
+	 */
+	private static function more( array $o ): string {
+		$out = '';
+		foreach ( (array) apply_filters( 'taselo_popups_notice_data', array(), $o ) as $key => $value ) {
+			if ( is_scalar( $value ) && '' !== sanitize_key( (string) $key ) ) {
+				$out .= ' data-o-' . sanitize_key( (string) $key ) . '="' . esc_attr( (string) $value ) . '"';
+			}
+		}
+		return $out;
 	}
 
 	/** White or ink, whichever reads better on a colour. */
@@ -332,8 +389,24 @@ final class Plugin extends Framework\Plugin {
 	 * @param string $id    Its id: for the links that open it, and to remember that a visitor closed it.
 	 * @param string $place 'site': over the page, shown by its rules; 'here': a card in the text.
 	 */
+	/** Notices written from here on keep each form out, in a slot; forms() then fills the slots of the filtered HTML. */
+	public function hold_forms(): void {
+		$this->hold  = true;
+		$this->forms = array();
+	}
+
+	/** Fills the slots of hold_forms() with their forms, and stops holding. */
+	public function forms( string $html ): string {
+		foreach ( $this->forms as $slot => $form ) {
+			$html = str_replace( '<span data-slot="' . $slot . '"></span>', $form, $html );
+		}
+		$this->hold  = false;
+		$this->forms = array();
+		return $html;
+	}
+
 	public function notice( array $data, string $id, string $place = 'site' ): string {
-		$o      = array_replace( Framework\Options::resolve( $this->options(), array(), array() ), $data );
+		$o      = array_replace( Framework\Options::resolve( $this->options(), array(), array() ), Framework\Screens::before( $data ) );
 		$bg     = self::hex( (string) $o['bg'] ) ?: '#0a0a0a';
 		$ink    = self::hex( (string) $o['ink'] ) ?: self::ink_on( $bg );
 		$accent = self::hex( (string) $o['accent'] ) ?: '#f59e0b';
@@ -357,8 +430,24 @@ final class Plugin extends Framework\Plugin {
 			$at     = get_gmt_from_date( $o['until'] . ' ' . $o['until_time'] . ':00', 'c' ); // the time of the site, as everyone's
 			$words .= '<p class="tsl-ntc__clock" data-until="' . esc_attr( $at ) . '">' . ( '' !== $o['until_words'] ? '<span>' . $safe( (string) $o['until_words'] ) . '</span> ' : '' ) . '<b></b></p>';
 		}
+		if ( '' !== (string) $o['code'] ) {
+			$code   = (string) $o['code'];
+			$words .= '<p class="tsl-ntc__code">' . ( '' !== $o['code_words'] ? '<span>' . $safe( (string) $o['code_words'] ) . '</span> ' : '' )
+				/* translators: %s: a discount code, such as WELCOME10. */
+				. '<button type="button" class="tsl-ntc__copy" data-copy="' . esc_attr( $code ) . '" aria-label="' . esc_attr( sprintf( __( 'Copy the code %s', 'taselo-popups' ), $code ) ) . '"><b>' . $safe( $code ) . '</b><span class="tsl-ntc__copied" aria-hidden="true">' . esc_html__( 'Copy', 'taselo-popups' ) . '</span></button>'
+				. '<span class="tsl-ntc__said" role="status"></span></p>';
+		}
+		if ( $o['signup'] ) {
+			$words .= $this->join_form( $o, $id, $dom, $safe );
+		}
 		if ( '' !== (string) $o['form'] ) {
-			$words .= '<div class="tsl-ntc__form">' . do_shortcode( (string) $o['form'] ) . '</div>'; // the form plugin escapes its own
+			$form = do_shortcode( (string) $o['form'] ); // the form plugin escapes its own
+			if ( $this->hold ) {
+				$slot                 = 'tsl-form-' . count( $this->forms );
+				$this->forms[ $slot ] = $form;
+				$form                 = '<span data-slot="' . $slot . '"></span>';
+			}
+			$words .= '<div class="tsl-ntc__form">' . $form . '</div>';
 		}
 		$go = '';
 		foreach ( array( array( 'button', 'link', '' ), array( 'button2', 'link2', ' is-second' ) ) as [ $b, $l, $class ] ) {
@@ -385,8 +474,8 @@ final class Plugin extends Framework\Plugin {
 
 		$shown = self::screens( $o );
 		$attrs = ' data-computer="' . esc_attr( $shown['computer'] ) . '" data-tablet="' . esc_attr( $shown['tablet'] ) . '" data-phone="' . esc_attr( $shown['phone'] ) . '"'
-			. ' data-side="' . esc_attr( (string) $o['side'] ) . '" data-pic="' . esc_attr( '' !== (string) $o['picture'] ? (string) $o['picture_place'] : 'none' ) . '"'
-			. ( $o['veil'] ? '' : ' data-clear=""' ) . ( $o['shadow'] ? '' : ' data-flat=""' );
+			. ' data-side="' . esc_attr( (string) $o['side'] ) . '" data-place="' . esc_attr( (string) $o['place'] ) . '" data-words="' . esc_attr( (string) $o['words_at'] ) . '" data-edge="' . esc_attr( (string) $o['edge'] ) . '" data-shape="' . esc_attr( (string) $o['shape'] ) . '" data-shape-bar="' . esc_attr( (string) $o['shape_bar'] ) . '" data-shape-edge="' . esc_attr( (string) $o['shape_edge'] ) . '" data-shape-side="' . esc_attr( (string) $o['shape_side'] ) . '" data-motion="' . esc_attr( (string) $o['motion'] ) . '" data-pic="' . esc_attr( '' !== (string) $o['picture'] ? (string) $o['picture_place'] : 'none' ) . '"'
+			. ( '' !== (string) $o['hint_at'] ? ' data-at="' . esc_attr( (string) $o['hint_at'] ) . '"' : '' ) . self::more( $o ) . ( $o['veil'] ? '' : ' data-clear=""' ) . ( $o['shadow'] ? '' : ' data-flat=""' );
 		if ( 'here' === $place ) {
 			return '<div class="tsl-ntc tsl-ntc--here" id="' . esc_attr( $dom ) . '" style="' . esc_attr( $style ) . '"' . $attrs . '>' . $box . '</div>';
 		}
@@ -401,10 +490,38 @@ final class Plugin extends Framework\Plugin {
 			'from'  => (string) $o['from'],
 			'to'    => (string) $o['to'],
 			'again' => (string) $o['again'],
-			'stops' => array_values( array_intersect( array_values( $shown ), Layouts::STOPS ) ),
+			'days'  => (string) $o['weekdays'],
+			'hours' => array( (string) $o['hours_from'], (string) $o['hours_to'] ),
+			'stops' => array_values( array_intersect( array_values( $shown ), Layouts::stops() ) ),
 		);
 		$sign = 'sign' === $o['again'] ? '<button type="button" class="tsl-ntc__sign" hidden style="' . esc_attr( $style ) . '" aria-label="' . esc_attr( sprintf( /* translators: %s: the heading or the first words of a notice. */ __( 'Open again: %s', 'taselo-popups' ), $label ) ) . '" title="' . esc_attr( $label ) . '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button>' : '';
 		return '<div class="tsl-ntc" id="' . esc_attr( $dom ) . '" hidden style="' . esc_attr( $style ) . '"' . $attrs . ' data-rules="' . esc_attr( (string) wp_json_encode( $rules ) ) . '"><div class="tsl-ntc__veil" data-close></div>' . $box . '</div>' . $sign;
+	}
+
+	/**
+	 * The form that asks for an email address: the address, the name if asked, and the box to tick. It is sent to the
+	 * site (Visitors::join), and the address is kept there, in Sign-ups.
+	 *
+	 * @param callable $safe Words as text, never a shortcode.
+	 */
+	private function join_form( array $o, string $id, string $dom, callable $safe ): string {
+		$consent = '' !== (string) $o['signup_consent'] ? (string) $o['signup_consent'] : __( 'I agree to get emails with news and offers. I can stop them at any time.', 'taselo-popups' );
+		$button  = '' !== (string) $o['signup_button'] ? (string) $o['signup_button'] : __( 'Sign up', 'taselo-popups' );
+		$thanks  = '' !== (string) $o['signup_thanks'] ? (string) $o['signup_thanks'] : __( 'Thank you: you are on the list.', 'taselo-popups' );
+		$policy  = get_privacy_policy_url();
+		$field   = static fn( string $name, string $type, string $label, string $auto, int $most, bool $needed ): string => '<label class="tsl-ntc__field"><span class="tsl-ntc__hide">' . esc_html( $label ) . '</span><input type="' . $type . '" name="' . $name . '" placeholder="' . esc_attr( $label ) . '" autocomplete="' . $auto . '" maxlength="' . $most . '"' . ( $needed ? ' required aria-required="true"' : '' ) . '></label>';
+		return '<form class="tsl-ntc__join" data-join="' . esc_attr( '' !== $id ? $id : 'preview' ) . '" novalidate>'
+			. '<div class="tsl-ntc__fields">'
+			. ( $o['signup_name'] ? $field( 'name', 'text', __( 'Your name', 'taselo-popups' ), 'given-name', 80, false ) : '' )
+			. $field( 'email', 'email', __( 'Your email address', 'taselo-popups' ), 'email', 190, true )
+			. '<button type="submit" class="tsl-ntc__btn">' . $safe( $button ) . '</button>'
+			. '</div>'
+			. '<label class="tsl-ntc__agree"><input type="checkbox" name="agree" value="1" required aria-required="true"><span>' . $safe( $consent ) . '</span></label>'
+			. ( $policy ? '<p class="tsl-ntc__policy"><a href="' . esc_url( $policy ) . '" target="_blank" rel="noopener">' . esc_html__( 'Privacy policy', 'taselo-popups' ) . '</a></p>' : '' )
+			. '<label class="tsl-ntc__trap" aria-hidden="true">' . esc_html__( 'Leave this empty', 'taselo-popups' ) . '<input type="text" name="website" tabindex="-1" autocomplete="off"></label>' // only machines fill it
+			. '<p class="tsl-ntc__said" role="status" id="' . esc_attr( $dom ) . '-said"></p>'
+			. '<p class="tsl-ntc__thanks" hidden>' . $safe( $thanks ) . '</p>'
+			. '</form>';
 	}
 
 	public function editor_data( string $collection ): array {

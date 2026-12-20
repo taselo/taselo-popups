@@ -2,6 +2,7 @@
 
 .tsl-editor .tsl-s-layout-now__family { overflow: visible; white-space: normal; }
 .tsl-editor .tsl-s-fold__in > .tsl-s-help { margin-top: 10px; }
+.tsl-editor .tsl-s-fold__in > .tsl-s-field + .tsl-s-field { margin-top: 18px; } /* under the layout: the switch, then its side or its part */
 
 /* A notice drawn small: the page, and the notice on it in its colour */
 .tsl-p-scene { display: grid; place-items: center; width: 100%; height: 100%; color: var(--tsl-faint); }
@@ -23,10 +24,10 @@
 }
 .tsl-p-order { margin-top: 18px; }
 
-.tsl-t-starts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
+.tsl-t-starts { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-top: 12px; }
 .tsl-editor .tsl-t-start {
 	display: grid;
-	grid-template-rows: 104px auto;
+	grid-template-rows: 118px auto;
 	overflow: hidden;
 	padding: 0;
 	border: 1px solid var(--tsl-line-strong);
@@ -38,7 +39,9 @@
 	cursor: pointer;
 }
 .tsl-editor .tsl-t-start:hover { border-color: var(--tsl-blue); }
-.tsl-t-start > b { padding: 10px 12px; border-top: 1px solid var(--tsl-line); font-weight: 600; }
+.tsl-t-start__words { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-top: 1px solid var(--tsl-line); }
+.tsl-t-start__words b { font-weight: 600; }
+.tsl-t-start__words small { color: var(--tsl-muted); font-size: 12px; line-height: 1.3; }
 .tsl-t-start .tsl-t-peek { padding: 8px; background: var(--tsl-soft); font-size: 9px; }
 .tsl-t-start .tsl-t-peek > span { min-height: 18px; padding: 3px 4px; }
 .tsl-t-start__icon { display: grid; place-items: center; background: var(--tsl-soft); color: var(--tsl-muted); }
@@ -46,8 +49,8 @@
 
 /* The preview: a real page of the site */
 .tsl-p-stage { position: relative; }
-.tsl-editor .tsl-p-again { position: absolute; inset: 14px 18px auto auto; z-index: 3; }
-[dir="rtl"] .tsl-editor .tsl-p-again { inset: 14px auto auto 18px; }
+.tsl-editor .tsl-p-again { position: absolute; inset: 14px auto auto 18px; z-index: 3; display: inline-flex; gap: 6px; width: auto; padding: 0 14px 0 10px; border-radius: 999px; font-size: 13px; font-weight: 600; box-shadow: 0 2px 8px rgb(0 0 0 / 25%); }
+[dir="rtl"] .tsl-editor .tsl-p-again { inset: 14px 18px auto auto; }
 
 /* What does not read well on this screen */
 .tsl-t-check {
@@ -115,3 +118,126 @@
 .tsl-editor .tsl-s-look .tsl-p-look { aspect-ratio: 4 / 3; height: auto; margin-bottom: 5px; border-radius: 6px; background: #f1f2f4; color: #c9ccd2; }
 .tsl-editor .tsl-p-look svg > :not(:first-child) { stroke: var(--a); stroke-width: 1.5; }
 .tsl-editor .tsl-p-look svg > path[fill="none"] { stroke: var(--a); }
+
+/* Lists in a window: the trash, the sign-ups. */
+.tsl-t-list { margin: 0; padding: 0; list-style: none; }
+.tsl-t-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 8px 0; border-bottom: 1px solid var(--tsl-line); }
+.tsl-t-list b { flex: 1 1 140px; color: var(--tsl-ink); }
+.tsl-p-people { max-height: min(50vh, 420px); overflow: auto; margin-top: 4px; }
+.tsl-p-people li { flex-wrap: nowrap; }
+.tsl-p-person { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
+.tsl-editor .tsl-p-person b, .tsl-editor .tsl-p-person small { flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tsl-p-person small { color: var(--tsl-muted); }
+.tsl-editor .tsl-s-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tsl-editor .tsl-s-row .tsl-s-input { flex: 1 1 200px; min-width: 0; }
+
+/* The numbers of a notice: on its card, and in Use it. */
+.tsl-editor .tsl-s-tile .tsl-p-numbers { flex-wrap: nowrap; gap: 5px; color: var(--tsl-muted); }
+.tsl-editor .tsl-s-tile .tsl-p-numbers span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tsl-editor .tsl-s-tile .tsl-p-numbers svg { flex: none; width: 13px; height: 13px; }
+.tsl-p-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin: 10px 0; }
+.tsl-p-facts > div { padding: 10px 12px; border: 1px solid var(--tsl-line); border-radius: 10px; background: var(--tsl-card); }
+.tsl-p-facts dt { margin: 0; color: var(--tsl-muted); font-size: 12px; }
+.tsl-p-facts dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; margin: 2px 0 0; }
+.tsl-p-facts dd b { color: var(--tsl-ink); font-size: 20px; font-variant-numeric: tabular-nums; }
+.tsl-p-facts dd small { color: var(--tsl-muted); }
+
+/* The days of the week: seven buttons, pressed for the days chosen. */
+.tsl-p-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 6px; }
+.tsl-editor .tsl-p-day {
+	min-height: 36px;
+	padding: 0;
+	border: 1px solid var(--tsl-line-strong);
+	border-radius: 8px;
+	background: var(--tsl-card);
+	color: var(--tsl-text);
+	font: inherit;
+	font-size: 12px;
+	font-weight: 600;
+	cursor: pointer;
+}
+.tsl-editor .tsl-p-day:hover { border-color: var(--tsl-blue); }
+.tsl-editor .tsl-p-day[aria-pressed="true"] { border-color: var(--tsl-ink); background: var(--tsl-ink); color: var(--tsl-card); } /* as every pressed button of the panel */
+.tsl-editor .tsl-p-day:focus-visible { outline: 2px solid var(--tsl-blue); outline-offset: 2px; }
+
+/* An example drawn small, as it will look on a page. */
+.tsl-p-ex { position: relative; display: block; overflow: hidden; background: #eef0f3; color: #0a0a0a; font-size: 7px; line-height: 1.25; }
+.tsl-p-ex__page { position: absolute; inset: 14px 14px auto; display: grid; gap: 6px; }
+.tsl-p-ex__page span { height: 6px; border-radius: 3px; background: #d6dae0; }
+.tsl-p-ex__page span:first-child { width: 45%; height: 9px; background: #c4c9d1; }
+.tsl-p-ex__page span:last-child { width: 80%; }
+.tsl-p-ex__box { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 8px; border-radius: var(--r); background: var(--bg); color: var(--ink); text-align: center; box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.45); }
+.tsl-p-ex__box b { font-size: 9px; font-weight: 700; line-height: 1.1; }
+.tsl-p-ex__box i { display: -webkit-box; overflow: hidden; opacity: 0.85; font-style: normal; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.tsl-p-ex__btn { padding: 2px 7px; border-radius: var(--b); background: var(--ac); color: var(--on); font-weight: 700; white-space: nowrap; }
+.tsl-p-ex__code { padding: 1px 6px; border: 1px dashed currentColor; border-radius: 4px; font-weight: 800; letter-spacing: 0.06em; }
+.tsl-p-ex__field { width: 80%; height: 9px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: var(--b); }
+.tsl-p-ex__clock { display: flex; gap: 2px; }
+.tsl-p-ex__clock u { padding: 0 3px; border-radius: 2px; background: color-mix(in srgb, currentColor 18%, transparent); font-weight: 700; text-decoration: none; }
+.tsl-p-ex.is-popup::after { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, 0.3); }
+.tsl-p-ex.is-popup .tsl-p-ex__box { z-index: 1; inset: 50% auto auto 50%; width: 64%; transform: translate(-50%, -50%); }
+.tsl-p-ex.is-corner .tsl-p-ex__box { inset: auto 8px 8px auto; width: 56%; align-items: flex-start; text-align: start; }
+.tsl-p-ex.is-top .tsl-p-ex__box, .tsl-p-ex.is-ticker .tsl-p-ex__box, .tsl-p-ex.is-bottom .tsl-p-ex__box { inset: 0 0 auto; flex-direction: row; justify-content: center; gap: 4px; padding: 5px 6px; border-radius: 0; white-space: nowrap; }
+.tsl-p-ex.is-bottom .tsl-p-ex__box { inset: auto 0 0; }
+.tsl-p-ex.is-top .tsl-p-ex__page, .tsl-p-ex.is-ticker .tsl-p-ex__page { top: 30px; }
+.tsl-p-ex.is-top i, .tsl-p-ex.is-ticker i, .tsl-p-ex.is-bottom i, .tsl-p-ex.is-floating i { display: block; overflow: hidden; text-overflow: ellipsis; }
+.tsl-p-ex.is-ticker i { font-weight: 600; opacity: 1; }
+.tsl-p-ex.is-floating .tsl-p-ex__box { inset: auto 10% 10px; flex-direction: row; gap: 4px; padding: 5px 8px; border-radius: 99px; white-space: nowrap; }
+.tsl-p-ex.is-floating .tsl-p-ex__box i { display: none; }
+.tsl-p-ex.is-door .tsl-p-ex__box { inset: 22px auto auto 50%; width: 52%; transform: translateX(-50%); outline: 1px solid color-mix(in srgb, currentColor 30%, transparent); outline-offset: -3px; }
+.tsl-p-ex.is-door .tsl-p-ex__box b { font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+.tsl-p-ex.is-door::before { content: ""; position: absolute; top: 4px; left: 50%; width: 30%; height: 18px; transform: translateX(-50%); background: linear-gradient(to top right, transparent calc(50% - 0.5px), #6b7280 50%, transparent calc(50% + 0.5px)) left / 50% 100% no-repeat, linear-gradient(to top left, transparent calc(50% - 0.5px), #6b7280 50%, transparent calc(50% + 0.5px)) right / 50% 100% no-repeat; }
+.tsl-p-ex.is-sheet .tsl-p-ex__box { inset: auto 10% 0; border-radius: var(--r) var(--r) 0 0; }
+
+/* What a layout keeps for itself: a row as the others of Design, with a line under it */
+.tsl-s-own {
+	display: block;
+	border-bottom: 1px solid var(--tsl-line);
+}
+.tsl-s-own > summary {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 48px;
+	color: var(--tsl-ink);
+	font-size: 14px;
+	font-weight: 600;
+	list-style: none;
+	cursor: pointer;
+}
+.tsl-s-own > summary::-webkit-details-marker {
+	display: none;
+}
+.tsl-s-own > summary svg {
+	margin-inline-start: auto;
+	flex: none;
+	color: var(--tsl-muted);
+	transition: transform 0.2s;
+}
+.tsl-s-own[open] > summary svg {
+	transform: rotate(180deg);
+}
+.tsl-s-own__in {
+	display: grid;
+	gap: 18px;
+	padding: 4px 0 16px;
+}
+.tsl-s-own__foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 12px;
+	padding-top: 12px;
+	border-top: 1px solid var(--tsl-line);
+}
+.tsl-s-own__foot .tsl-s-help {
+	margin: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+	.tsl-s-own > summary svg {
+		transition: none;
+	}
+}
+/* Under the layout box, the same room as between the other settings. */
+.tsl-editor [data-control="shown"] { margin-top: 18px; }

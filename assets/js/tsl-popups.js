@@ -11,6 +11,12 @@
  * - A link to #<id of the notice>, or a click on the part chosen in Rules, always opens it.
  * - A popup takes the focus and gives it back; Escape closes; with "less movement" nothing moves by itself.
  *
+ * - Days of the week and hours are those of the site (taseloNoticeSite.tz), as a shop's opening hours are.
+ * - A discount code is copied with one tap; an email address is sent to the site, and who has signed up does not
+ *   see the notice again.
+ * - How many times each notice is seen, clicked and closed goes back to the site, without saying who: not for who
+ *   has logged in, and never from the panel's preview.
+ *
  * The panel's preview shows a notice at once: window.taseloNotices.show( element ).
  */
 ( function () {
@@ -18,13 +24,17 @@
 
 	const KEY = 'taseloNotices';
 	const words = window.taseloNoticeWords || {};
+	const site = window.taseloNoticeSite || {};
 	const still = () => window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
 	const SCREENS = [ [ 'computer', '(min-width: 1025px)' ], [ 'tablet', '(min-width: 601px) and (max-width: 1024px)' ], [ 'phone', '(max-width: 600px)' ] ];
-	const STOPS = [ 'popup', 'sheet', 'corner', 'door' ];
+	// What the layouts are (Layouts::kinds), those of add-ons too: they stop the visitor, take the focus, move the page.
+	const kinds = site.kinds || {};
+	const STOPS = kinds.stops || [ 'popup', 'drawer', 'sheet', 'corner', 'door' ];
+	const MODAL = kinds.modal || [ 'popup', 'drawer' ]; // they take the focus, and keep it inside until closed
 	const DAY = 86400000;
 
 	/* A bar at the top or the foot moves the page instead of covering it: the page gets room as tall as the bar. */
-	const PUSH = { top: 'top', ticker: 'top', bottom: 'bottom' };
+	const PUSH = kinds.push || { top: 'top', ticker: 'top', bottom: 'bottom' };
 	const pushing = new Set(); // the notices open now
 	function push() {
 		// Two bars on the same side go one after the other, in the order of the page (the first in the list nearest the edge).
@@ -43,6 +53,32 @@
 		body.style.setProperty( '--tsl-ntc-bottom', room.bottom + 'px' );
 	}
 	window.addEventListener( 'resize', () => pushing.size && push(), { passive: true } );
+
+	/*
+	 * On a phone the WordPress bar of who has logged in scrolls away with the page (WordPress does not fix it there):
+	 * a notice at the top follows it up, so no gap opens above. Only with that bar: visitors never run this.
+	 */
+	function wpbar() {
+		const bar = document.getElementById( 'wpadminbar' );
+		if ( ! bar || ! document.body.classList.contains( 'admin-bar' ) ) {
+			return;
+		}
+		let waiting = false;
+		const place = () => {
+			waiting = false;
+			const loose = 'fixed' !== window.getComputedStyle( bar ).position;
+			document.documentElement.style.setProperty( '--tsl-wpbar', loose ? Math.max( 0, bar.offsetHeight - window.scrollY ) + 'px' : '' );
+		};
+		const soon = () => {
+			if ( ! waiting ) {
+				waiting = true;
+				window.requestAnimationFrame( place );
+			}
+		};
+		window.addEventListener( 'scroll', soon, { passive: true } );
+		window.addEventListener( 'resize', soon, { passive: true } );
+		place();
+	}
 
 	const memory = {
 		read() {
@@ -80,11 +116,64 @@
 		return ( ! r.from || today >= r.from ) && ( ! r.to || today <= r.to );
 	}
 
+	/** The day of the week (1 Monday … 7 Sunday) and the minutes of the day, now, at the site. */
+	function siteNow() {
+		const d = new Date();
+		try {
+			if ( site.tz ) {
+				const parts = Object.fromEntries( new Intl.DateTimeFormat( 'en-GB', { timeZone: site.tz, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } ).formatToParts( d ).map( ( x ) => [ x.type, x.value ] ) );
+				return { day: [ 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun' ].indexOf( parts.weekday ) + 1, min: Number( parts.hour ) * 60 + Number( parts.minute ) };
+			}
+		} catch ( e ) {} // a time zone the browser does not know: the site's offset from UTC
+		const at = new Date( d.getTime() + ( Number( site.off ) || 0 ) * 60000 );
+		return { day: at.getUTCDay() || 7, min: at.getUTCHours() * 60 + at.getUTCMinutes() };
+	}
+	const minutes = ( hhmm ) => ( /^\d\d:\d\d$/.test( hhmm || '' ) ? Number( hhmm.slice( 0, 2 ) ) * 60 + Number( hhmm.slice( 3 ) ) : null );
+
+	/** Its days of the week and its hours, at the site. From 22:00 to 02:00 goes past midnight, and counts for the day it began. */
+	function inItsHours( r ) {
+		const now = siteNow();
+		const from = minutes( ( r.hours || [] )[ 0 ] );
+		const to = minutes( ( r.hours || [] )[ 1 ] );
+		let day = now.day;
+		let open = true;
+		if ( from !== null || to !== null ) {
+			const a = from === null ? 0 : from;
+			const b = to === null ? 1440 : to;
+			if ( a < b ) {
+				open = now.min >= a && now.min < b;
+			} else if ( a > b ) {
+				open = now.min >= a || now.min < b;
+				if ( now.min < b ) {
+					day = day === 1 ? 7 : day - 1; // after midnight: still the evening before
+				}
+			}
+		}
+		return open && ( ! r.days || r.days.indexOf( String( day ) ) > -1 );
+	}
+
+	/* What happens, back to the site: totals only, nobody named. -------------------------------- */
+	function tell( id, what ) {
+		if ( ! id || ! site.rest || loggedIn() ) {
+			return;
+		}
+		const body = JSON.stringify( { notice: id, what } );
+		try {
+			if ( navigator.sendBeacon && navigator.sendBeacon( site.rest + 'tell', new Blob( [ body ], { type: 'application/json' } ) ) ) {
+				return;
+			}
+		} catch ( e ) {}
+		fetch( site.rest + 'tell', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true } ).catch( () => {} );
+	}
+
 	/** Closed before, and still to stay away? 'sign' when it waits in its sign. */
 	function away( r ) {
 		const was = memory.get( r.id );
 		if ( ! was ) {
 			return false;
+		}
+		if ( was.joined ) {
+			return true; // signed up: it does not ask again
 		}
 		const since = Date.now() - ( was.at || 0 );
 		const gone = { sign: 'sign', page: false, day: since < DAY, week: since < 7 * DAY, never: true }[ r.again ];
@@ -139,7 +228,10 @@
 					e.preventDefault();
 					this.close();
 				} else if ( e.target.closest( '[data-go]' ) ) {
+					tell( this.r.id, 'clicked' );
 					this.close( true ); // gone where it leads: not to come back as if never seen
+				} else if ( e.target.closest( '[data-copy]' ) ) {
+					tell( this.r.id, 'clicked' );
 				}
 			} );
 			el.addEventListener( 'keydown', ( e ) => this.keys( e ) );
@@ -195,7 +287,11 @@
 				video.append( frame );
 			}
 			this.el.hidden = false;
-			const popup = this.layout === 'popup';
+			if ( ! this.told ) {
+				this.told = true;
+				tell( this.r.id, 'seen' );
+			}
+			const popup = MODAL.includes( this.layout );
 			this.box.setAttribute( 'role', popup ? 'dialog' : 'region' );
 			popup ? this.box.setAttribute( 'aria-modal', 'true' ) : this.box.removeAttribute( 'aria-modal' );
 			void this.el.offsetWidth; // from where it was, so it moves
@@ -209,10 +305,12 @@
 					return;
 				}
 				done = true;
+				this.aim();
 				this.el.classList.add( 'is-in' );
+				this.el.dispatchEvent( new CustomEvent( 'tsl-notice-in', { bubbles: true, detail: { layout: this.layout } } ) ); // for the layouts of add-ons
 				pushing.add( this );
 				push();
-				if ( popup ) {
+				if ( popup && ! this.preview ) {
 					const first = [ ...this.box.querySelectorAll( 'input, select, textarea, a[href], button:not(.tsl-ntc__x)' ) ].find( ( x ) => x.getClientRects().length );
 					( first || this.box ).focus( { preventScroll: true } );
 				}
@@ -227,7 +325,12 @@
 				return;
 			}
 			this.open = false;
+			if ( ! went ) {
+				tell( this.r.id, 'closed' );
+			}
 			this.el.classList.remove( 'is-in' );
+			this.aim( false );
+			this.el.dispatchEvent( new CustomEvent( 'tsl-notice-out', { bubbles: true, detail: { layout: this.layout } } ) );
 			pushing.delete( this );
 			push();
 			this.el.style.removeProperty( '--pull' );
@@ -241,10 +344,11 @@
 				}
 			};
 			still() ? end() : setTimeout( end, 560 );
-			if ( this.r.id && this.r.again !== 'page' ) {
+			const joined = !! ( this.r.id && ( memory.get( this.r.id ) || {} ).joined );
+			if ( this.r.id && this.r.again !== 'page' && ! joined ) {
 				memory.set( this.r.id, { at: Date.now() } );
 			}
-			if ( this.r.again === 'sign' && ! went ) {
+			if ( this.r.again === 'sign' && ! went && ! joined ) {
 				this.showSign();
 			}
 			if ( this.back && this.back.isConnected && this.el.contains( document.activeElement ) ) {
@@ -254,6 +358,59 @@
 			if ( stopping === this ) {
 				stopping = null;
 			}
+		}
+
+		/**
+		 * A Hint stands beside the part of the page it points at, below it or, without room there, above; it follows
+		 * the part as the page scrolls, and waits out of sight while the part is off the screen. Where the page does
+		 * not have the part, it stands in the corner. on false: it stops following.
+		 */
+		aim( on = true ) {
+			if ( ! on || this.layout !== 'hint' ) {
+				if ( this.follow ) {
+					window.removeEventListener( 'scroll', this.follow );
+					window.removeEventListener( 'resize', this.follow );
+					this.follow = null;
+				}
+				if ( on ) {
+					this.el.classList.remove( 'is-loose', 'is-away' ); // another layout on this screen
+				}
+				return;
+			}
+			const part = this.el.getAttribute( 'data-at' ) && safeQuery( this.el.getAttribute( 'data-at' ) );
+			const place = () => {
+				waiting = false;
+				const r = part && part.isConnected ? part.getBoundingClientRect() : null;
+				const loose = ! r || ( ! r.width && ! r.height );
+				this.el.classList.toggle( 'is-loose', loose );
+				if ( loose ) {
+					return;
+				}
+				const vw = document.documentElement.clientWidth;
+				const vh = window.innerHeight;
+				const box = this.el.getBoundingClientRect();
+				const gap = 12;
+				const above = r.bottom + gap + box.height > vh - 8 && r.top - gap - box.height >= 8;
+				const x = Math.min( Math.max( 12, r.left + r.width / 2 - box.width / 2 ), Math.max( 12, vw - box.width - 12 ) );
+				const tip = Math.min( Math.max( 18, r.left + r.width / 2 - x ), box.width - 18 );
+				this.el.toggleAttribute( 'data-above', above );
+				this.el.classList.toggle( 'is-away', r.bottom < 0 || r.top > vh );
+				this.el.style.setProperty( '--hint-x', Math.round( x ) + 'px' );
+				this.el.style.setProperty( '--hint-y', Math.round( above ? r.top - gap - box.height : r.bottom + gap ) + 'px' );
+				this.el.style.setProperty( '--hint-tip', Math.round( tip ) + 'px' );
+			};
+			let waiting = false;
+			if ( ! this.follow ) {
+				this.follow = () => {
+					if ( ! waiting ) {
+						waiting = true;
+						window.requestAnimationFrame( () => ( this.layout === 'hint' ? place() : this.aim() ) );
+					}
+				};
+				window.addEventListener( 'scroll', this.follow, { passive: true } );
+				window.addEventListener( 'resize', this.follow, { passive: true } );
+			}
+			place();
 		}
 
 		showSign() {
@@ -280,7 +437,7 @@
 				this.close();
 				return;
 			}
-			if ( e.key !== 'Tab' || this.layout !== 'popup' ) {
+			if ( e.key !== 'Tab' || ! MODAL.includes( this.layout ) ) {
 				return;
 			}
 			// In a popup the focus goes round inside it.
@@ -355,7 +512,7 @@
 					this.show( true );
 				}
 			}
-			if ( r.on === 'click' || ! inItsDays( r ) || ( r.who === 'in' && ! loggedIn() ) || ( r.who === 'out' && loggedIn() ) ) {
+			if ( r.on === 'click' || ! inItsDays( r ) || ! inItsHours( r ) || ( r.who === 'in' && ! loggedIn() ) || ( r.who === 'out' && loggedIn() ) ) {
 				return;
 			}
 			const gone = away( r );
@@ -447,17 +604,129 @@
 		}
 	} );
 
+	/* A discount code, copied with one tap. ------------------------------------------------------- */
+	async function copy( button ) {
+		const code = button.getAttribute( 'data-copy' ) || '';
+		try {
+			await navigator.clipboard.writeText( code );
+		} catch ( e ) {
+			// Without the clipboard of the browser: the code, selected, for the visitor to copy.
+			const range = document.createRange();
+			range.selectNodeContents( button.querySelector( 'b' ) || button );
+			const sel = window.getSelection();
+			sel.removeAllRanges();
+			sel.addRange( range );
+			try {
+				document.execCommand( 'copy' );
+			} catch ( e2 ) {}
+		}
+		const label = button.querySelector( '.tsl-ntc__copied' );
+		const said = button.parentNode.querySelector( '.tsl-ntc__said' );
+		button.classList.add( 'is-copied' );
+		if ( label ) {
+			label.textContent = words.copied || 'Copied';
+		}
+		if ( said ) {
+			said.textContent = words.saidCopied || 'Copied';
+		}
+		clearTimeout( button.tslTimer );
+		button.tslTimer = setTimeout( () => {
+			button.classList.remove( 'is-copied' );
+			if ( label ) {
+				label.textContent = words.copy || 'Copy';
+			}
+			if ( said ) {
+				said.textContent = '';
+			}
+		}, 2400 );
+	}
+	document.addEventListener( 'click', ( e ) => {
+		const button = e.target.closest && e.target.closest( '.tsl-ntc [data-copy]' );
+		if ( button ) {
+			e.preventDefault();
+			copy( button );
+		}
+	} );
+
+	/* An email address, sent to the site. ------------------------------------------------------ */
+	document.addEventListener( 'submit', async ( e ) => {
+		const form = e.target.closest && e.target.closest( '.tsl-ntc form[data-join]' );
+		if ( ! form ) {
+			return;
+		}
+		e.preventDefault();
+		const said = form.querySelector( '.tsl-ntc__said' );
+		const email = form.elements.email;
+		const agree = form.elements.agree;
+		const say = ( text, field ) => {
+			said.textContent = text;
+			[ email, agree ].forEach( ( x ) => x && x.removeAttribute( 'aria-invalid' ) );
+			if ( field ) {
+				field.setAttribute( 'aria-invalid', 'true' );
+				field.setAttribute( 'aria-describedby', said.id );
+				field.focus();
+			}
+		};
+		if ( ! email.value.trim() || ! email.checkValidity() ) {
+			return say( words.email || 'Write your email address.', email );
+		}
+		if ( ! agree.checked ) {
+			return say( words.agree || 'Tick the box to agree first.', agree );
+		}
+		if ( form.classList.contains( 'is-busy' ) || ! site.rest ) {
+			return;
+		}
+		form.classList.add( 'is-busy' );
+		say( '' );
+		const id = form.getAttribute( 'data-join' );
+		try {
+			// In the panel's preview nothing is sent: it only shows what visitors see once signed up.
+			const r = id === 'preview' ? { ok: true, json: async () => ( {} ) } : await fetch( site.rest + 'join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify( {
+				notice: id,
+				email: email.value.trim(),
+				name: form.elements.name ? form.elements.name.value.trim() : '',
+				agree: true,
+				website: form.elements.website ? form.elements.website.value : '',
+				page: location.href,
+			} ) } );
+			const answer = await r.json().catch( () => ( {} ) );
+			if ( ! r.ok ) {
+				throw new Error( answer.message || '' );
+			}
+			const thanks = form.querySelector( '.tsl-ntc__thanks' );
+			[ ...form.children ].forEach( ( x ) => x !== thanks && x !== said && ( x.hidden = true ) );
+			thanks.hidden = false; // focused just below, so it is read out too
+			thanks.setAttribute( 'tabindex', '-1' );
+			thanks.focus( { preventScroll: true } );
+			if ( id && id !== 'preview' ) {
+				memory.set( id, { at: Date.now(), joined: true } );
+			}
+		} catch ( err ) {
+			say( err.message || words.wrong || 'It did not work. Try again.' );
+		} finally {
+			form.classList.remove( 'is-busy' );
+		}
+	} );
+
 	window.taseloNotices = {
 		/** The panel's preview: shown at once, without its rules. */
 		show( el ) {
 			const n = wake( el );
 			n.r = Object.assign( {}, n.r, { id: '' } );
+			n.preview = true; // in the panel the focus stays where the shop owner is typing
 			n.show( true );
 			return n;
+		},
+		/** Closed: for the layouts of add-ons. by itself: it went on its own, not closed by the visitor (not counted). */
+		close( el, byItself ) {
+			if ( notices.has( el ) ) {
+				notices.get( el ).close( !! byItself );
+			}
 		},
 	};
 
 	function begin() {
+		wpbar();
 		document.querySelectorAll( '.tsl-ntc:not(.tsl-ntc--here)[data-rules]' ).forEach( ( el ) => {
 			const n = wake( el );
 			if ( n.r.id ) {

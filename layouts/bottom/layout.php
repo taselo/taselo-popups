@@ -8,4 +8,6 @@ return array(
 	'family' => __( 'Classic', 'taselo-popups' ), // its group in the list of layouts
 	'text'   => __( 'A bar at the foot of the screen, near the thumb', 'taselo-popups' ),
 	'looks'  => array( 'paper', 'mint', 'slate' ), // its quick styles (Plugin::looks)
+	'slim'   => true,
+	'push'   => 'bottom',
 );

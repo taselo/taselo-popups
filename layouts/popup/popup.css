@@ -8,7 +8,7 @@
 .tsl-here .tsl-ntc__words { align-items: center; }
 .tsl-here .tsl-ntc__title { font-size: 1.6em; }
 .tsl-here .tsl-ntc__go { justify-content: center; }
-.tsl-here .tsl-ntc__pic, .tsl-here .tsl-ntc__video, .tsl-here .tsl-ntc__form { align-self: stretch; text-align: start; }
+.tsl-here .tsl-ntc__pic, .tsl-here .tsl-ntc__video, .tsl-here .tsl-ntc__form, .tsl-here .tsl-ntc__join { align-self: stretch; text-align: start; }
 /* The picture beside the words, on a screen wide enough; on a phone it stays above. */
 @media (min-width: 601px) {
 	.tsl-here[data-pic="beside"] .tsl-ntc__box { width: min(var(--ntc-width, 720px), 100%); flex-direction: row; align-items: stretch; padding: 0; text-align: start; }
@@ -17,3 +17,11 @@
 	.tsl-here[data-pic="beside"] .tsl-ntc__words { flex: 1 1 auto; align-items: flex-start; justify-content: center; padding: 40px 32px 32px; }
 	.tsl-here[data-pic="beside"] .tsl-ntc__go { justify-content: flex-start; }
 }
+
+/* Shape: leaf, cloud or ticket (Rounded is the usual one). */
+.tsl-here[data-shape="leaf"] .tsl-ntc__box { border-radius: max(28px, calc(var(--ntc-radius) * 2)) 6px; }
+.tsl-here[data-shape="cloud"] .tsl-ntc__box { border-radius: 64px 64px 44px 44px; padding: 62px 52px 40px; --ntc-shadow: none; background: radial-gradient(circle 44px at 16% 52px, var(--ntc-bg) 43.5px, transparent 44px), radial-gradient(circle 58px at 38% 58px, var(--ntc-bg) 57.5px, transparent 58px), radial-gradient(circle 52px at 62% 54px, var(--ntc-bg) 51.5px, transparent 52px), radial-gradient(circle 40px at 84% 52px, var(--ntc-bg) 39.5px, transparent 40px), linear-gradient(var(--ntc-bg), var(--ntc-bg)) left 0 top 36px / 100% calc(100% - 36px) no-repeat; }
+.tsl-here:not([data-flat])[data-shape="cloud"] .tsl-ntc__box { filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.3)); }
+.tsl-here[data-shape="cloud"] .tsl-ntc__x { top: 40px; inset-inline-end: 26px; }
+.tsl-here[data-shape="ticket"] .tsl-ntc__box { background: radial-gradient(circle at 0 50%, transparent 14px, var(--ntc-bg) 14.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 14px, var(--ntc-bg) 14.5px) right / 51% 100% no-repeat; --ntc-shadow: none; }
+.tsl-here:not([data-flat])[data-shape="ticket"] .tsl-ntc__box { filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.3)); }

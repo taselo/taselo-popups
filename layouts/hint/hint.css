@@ -1,0 +1,24 @@
+/* A small bubble beside a part of the page, its tip towards it. The script places it (--hint-x, --hint-y, --hint-tip)
+   and keeps it there as the page scrolls; while the part is off the screen, the bubble waits out of sight. Where
+   the page does not have the part, it stands in the corner, without the tip. */
+.tsl-here { left: var(--hint-x, auto); top: var(--hint-y, auto); width: min(var(--ntc-width, 280px), calc(100% - 24px)); }
+.tsl-here.is-loose { left: auto; top: auto; inset-inline-end: 18px; bottom: max(18px, env(safe-area-inset-bottom)); }
+.tsl-here .tsl-ntc__box { gap: 10px; padding-block: 14px; padding-inline: 16px 40px; border-radius: min(var(--ntc-radius), 18px); opacity: 0; transform: translateY(8px) scale(0.96); transform-origin: var(--hint-tip, 50%) 0; --ntc-shadow: none; filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.22)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.18)); transition: transform 0.4s var(--ntc-ease), opacity 0.25s ease; }
+.tsl-here[data-above] .tsl-ntc__box { transform: translateY(-8px) scale(0.96); transform-origin: var(--hint-tip, 50%) 100%; }
+.tsl-here.is-in .tsl-ntc__box { opacity: 1; transform: none; }
+.tsl-here.is-away .tsl-ntc__box { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 0.2s ease, visibility 0s 0.2s; }
+/* The tip: a small square turned, half under the bubble; the shadow takes both, as one shape. */
+.tsl-here .tsl-ntc__box::after { content: ""; position: absolute; top: -6px; left: calc(var(--hint-tip, 50%) - 7px); width: 14px; height: 14px; background: inherit; transform: rotate(45deg); border-radius: 2px 0 0 0; }
+.tsl-here[data-above] .tsl-ntc__box::after { top: auto; bottom: -6px; border-radius: 0 0 2px 0; }
+.tsl-here.is-loose .tsl-ntc__box::after { display: none; }
+.tsl-here[data-flat] .tsl-ntc__box { filter: none; }
+.tsl-here .tsl-ntc__title { font-size: 1.05em; }
+.tsl-here .tsl-ntc__words { gap: 6px; }
+.tsl-here .tsl-ntc__x { top: 4px; inset-inline-end: 4px; }
+.tsl-here .tsl-ntc__pic, .tsl-here .tsl-ntc__video, .tsl-here .tsl-ntc__form, .tsl-here .tsl-ntc__join { display: none; }
+.tsl-here .tsl-ntc__btn { min-height: 36px; padding: 6px 14px; font-size: 0.92em; }
+
+/* Shape: pill or ticket (Rounded is the usual one). */
+.tsl-here[data-shape-bar="pill"] .tsl-ntc__box { border-radius: 997px; padding-inline-start: 26px; }
+.tsl-here[data-shape-bar="ticket"] .tsl-ntc__box { background: radial-gradient(circle at 0 50%, transparent 7px, var(--ntc-bg) 7.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 7px, var(--ntc-bg) 7.5px) right / 51% 100% no-repeat; --ntc-shadow: none; padding-inline-start: 26px; }
+.tsl-here:not([data-flat])[data-shape-bar="ticket"] .tsl-ntc__box { filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.25)); }

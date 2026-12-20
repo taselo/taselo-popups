@@ -8,4 +8,12 @@
 .tsl-here .tsl-ntc__words { align-items: center; align-self: stretch; }
 .tsl-here .tsl-ntc__go { justify-content: center; align-self: stretch; }
 .tsl-here .tsl-ntc__go .tsl-ntc__btn { flex: 1 1 200px; }
-.tsl-here .tsl-ntc__pic, .tsl-here .tsl-ntc__video, .tsl-here .tsl-ntc__form { align-self: stretch; text-align: start; }
+.tsl-here .tsl-ntc__pic, .tsl-here .tsl-ntc__video, .tsl-here .tsl-ntc__form, .tsl-here .tsl-ntc__join { align-self: stretch; text-align: start; }
+/* Lively, held to the edge: quick and springy, but never pulled off the edge, where a gap would show. */
+.tsl-here[data-motion="lively"] { --ntc-ease: cubic-bezier(0.12, 1, 0.24, 1); }
+
+/* Shape: straight or awning (Rounded is the usual one). */
+.tsl-here[data-shape-side="straight"] .tsl-ntc__box { border-radius: 0; }
+.tsl-here[data-shape-side="awning"] .tsl-ntc__box { border-radius: 0; padding-top: 50px; background: radial-gradient(circle at 50% 100%, var(--ntc-bg) 13.5px, transparent 14px) left top / 28px 14px repeat-x, linear-gradient(var(--ntc-bg), var(--ntc-bg)) bottom / 100% calc(100% - 14px) no-repeat; --ntc-shadow: none; }
+.tsl-here:not([data-flat])[data-shape-side="awning"] .tsl-ntc__box { filter: drop-shadow(0 -8px 14px rgba(0, 0, 0, 0.25)); }
+.tsl-here[data-shape-side="awning"] .tsl-ntc__box::before { top: 24px; }

@@ -1,6 +1,6 @@
 /* A bar across the top of the page: it comes down from the edge, and goes back up. */
 .tsl-here { top: var(--ntc-at, 0px); left: 0; right: 0; }
-body.admin-bar .tsl-here { top: calc(var(--wp-admin--admin-bar--height, 0px) + var(--ntc-at, 0px)); }
+body.admin-bar .tsl-here { top: calc(var(--tsl-wpbar, var(--wp-admin--admin-bar--height, 0px)) + var(--ntc-at, 0px)); }
 .tsl-here .tsl-ntc__box { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; padding: 10px 56px 10px 16px; text-align: center; }
 .tsl-here .tsl-ntc__pic, .tsl-here .tsl-ntc__video, .tsl-here .tsl-ntc__form { display: none; }
 .tsl-here .tsl-ntc__words { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; }
@@ -14,3 +14,20 @@ body.admin-bar .tsl-here { top: calc(var(--wp-admin--admin-bar--height, 0px) + v
 .tsl-here.is-in .tsl-ntc__box { transform: none; }
 /* When a bar before it goes, it moves into its place. */
 .tsl-here { transition: top 0.45s var(--ntc-ease); }
+/* An email address in the bar: on one line with its box, as far as the width goes. */
+.tsl-here .tsl-ntc__join { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; margin: 0; }
+.tsl-here .tsl-ntc__fields { flex: 0 1 auto; flex-wrap: nowrap; }
+.tsl-here .tsl-ntc__field { flex: 0 1 220px; }
+.tsl-here .tsl-ntc__join .tsl-ntc__btn { flex: none; }
+.tsl-here .tsl-ntc__agree { flex: 0 1 300px; font-size: 0.75em; text-align: start; }
+.tsl-here .tsl-ntc__field input, .tsl-here .tsl-ntc__copy { min-height: 38px; padding-block: 4px; }
+.tsl-here .tsl-ntc__policy { margin: 0; }
+/* Words on the left: the close button stays on the right. */
+.tsl-here[data-words="start"] .tsl-ntc__box, .tsl-here[data-words="start"] .tsl-ntc__words, .tsl-here[data-words="start"] .tsl-ntc__join { justify-content: flex-start; text-align: start; }
+/* Lively, held to the edge: quick and springy, but never pulled off the edge, where a gap would show. */
+.tsl-here[data-motion="lively"] { --ntc-ease: cubic-bezier(0.12, 1, 0.24, 1); }
+
+/* Shape: rounded or awning (Straight is the usual one). Awning: scallops that hang from the bar, like a shop's. */
+.tsl-here[data-shape-edge="rounded"] .tsl-ntc__box { border-radius: 0 0 var(--ntc-radius) var(--ntc-radius); }
+.tsl-here[data-shape-edge="awning"] .tsl-ntc__box { padding-bottom: 24px; background: radial-gradient(circle at 50% 0, var(--ntc-bg) 13.5px, transparent 14px) left bottom / 28px 14px repeat-x, linear-gradient(var(--ntc-bg), var(--ntc-bg)) top / 100% calc(100% - 14px) no-repeat; --ntc-shadow: none; }
+.tsl-here:not([data-flat])[data-shape-edge="awning"] .tsl-ntc__box { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.2)); }

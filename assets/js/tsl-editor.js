@@ -16,20 +16,36 @@
 		return;
 	}
 	// The panel every Taselo plugin shares (shared/js/tsl-panel.js): helpers, messages, windows, menus, the frame.
-	const P = window.TaseloPanel( { D, root, key: 'taseloPopups', watch: ( fn ) => watchers.push( fn ) } );
+	const P = window.TaseloPanel( { D, root, key: 'taseloPopups', watch: ( fn ) => watchers.push( fn ), icons: {
+		mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
+		numbers: 'M5 20V11M12 20V5M19 20v-6',
+	} } );
 	const { api, t, speak, clone, plain, h, icon, btn, iconBtn, store, toasts, toast, fail, ask, askText, closeActions, menuToggle, finder, wideBtn, backBtn, drawExpanded, height, railBtn, showRail, fold } = P;
 	let uid = 0;
 
 	const params = new URLSearchParams( location.search );
 	const addressOf = ( id ) => location.pathname + '?page=taselo-popups' + ( id ? '&collection=' + encodeURIComponent( id ) : '' );
 
-	/* What a new notice can start from: words to change, and the layouts and rules that suit them. --- */
+	/* What a new notice can start from: words to change, and the layouts, colours and rules that suit them. --- */
+	const inDays = ( n ) => {
+		const d = new Date( Date.now() + n * 864e5 );
+		return d.getFullYear() + '-' + String( d.getMonth() + 1 ).padStart( 2, '0' ) + '-' + String( d.getDate() ).padStart( 2, '0' );
+	};
+	const ALL = ( key ) => ( { layout: key, layout_tablet: key, layout_phone: key } );
+	const BIG = ALL( 'popup' ); // on a phone, opening at once, a popup comes up as a sheet by itself (Plugin::screens)
 	const STARTS = [
-		{ key: 'sale', name: t( 'Sale' ), data: { title: t( 'Winter sale' ), text: t( 'Up to 40% off, this week only.' ), button: t( 'Shop the sale' ), layout: 'popup', layout_tablet: 'popup', layout_phone: 'sheet', on: 'load', delay: 3 } },
-		{ key: 'delivery', name: t( 'Free delivery' ), data: { title: t( 'Free delivery' ), text: t( 'On every order over £50.' ), layout: 'top', layout_tablet: 'top', layout_phone: 'top', on: 'load', delay: 0, again: 'week' } },
-		{ key: 'closed', name: t( 'Closed for the holidays' ), data: { title: t( 'Closed' ), text: t( 'We are closed from 24 to 27 December. Orders leave again on the 28th.' ), layout: 'door', layout_tablet: 'door', layout_phone: 'sheet', on: 'load', delay: 1, again: 'sign', bg: '#ffffff', accent: '#0a0a0a' } },
-		{ key: 'signup', name: t( 'Sign up' ), data: { title: t( 'Ten per cent off your first order' ), text: t( 'Join our letter: news and offers, once a month.' ), button: t( 'Sign up' ), layout: 'popup', layout_tablet: 'popup', layout_phone: 'sheet', on: 'scroll', scroll: 50, again: 'week' } },
-		{ key: 'new', name: t( 'New in' ), data: { title: t( 'New in the shop' ), text: t( 'The spring collection has arrived.' ), button: t( 'Have a look' ), layout: 'corner', layout_tablet: 'corner', layout_phone: 'floating', on: 'load', delay: 5, bg: '#ffffff', accent: '#0a0a0a' } },
+		{ key: 'sale', name: t( 'Sale with a countdown' ), when: t( 'Popup, when the page opens' ), data: { ...BIG, title: t( 'Winter sale' ), text: t( 'Up to 40% off, this week only.' ), button: t( 'Shop the sale' ), until: inDays( 7 ), until_words: t( 'Ends in' ), on: 'load', delay: 3, again: 'day', bg: '#111827', accent: '#f43f5e', radius: 20 } },
+		{ key: 'welcome', name: t( 'Welcome code' ), when: t( 'Popup, after a few seconds' ), data: { ...BIG, title: t( '10% off your first order' ), text: t( 'Copy the code and use it at the checkout.' ), code: 'WELCOME10', code_words: t( 'Your code' ), on: 'load', delay: 6, again: 'week', bg: '#fef3c7', accent: '#92400e', radius: 24, buttons: 'soft' } },
+		{ key: 'signup', name: t( 'Email sign-up' ), when: t( 'Popup, halfway down the page' ), data: { ...BIG, title: t( 'Join our letter' ), text: t( 'News, offers and what is new in the shop. Once a month, no more.' ), signup: true, signup_button: t( 'Sign up' ), on: 'scroll', scroll: 50, again: 'week', bg: '#0f766e', accent: '#fde68a', radius: 18 } },
+		{ key: 'delivery', name: t( 'Free delivery' ), when: t( 'Bar at the top, always' ), data: { ...ALL( 'top' ), title: t( 'Free delivery' ), text: t( 'On every order over £50.' ), on: 'load', delay: 0, again: 'week', bg: '#14532d', accent: '#bbf7d0', buttons: 'soft' } },
+		{ key: 'open', name: t( 'Open now' ), when: t( 'Door sign, only in opening hours' ), data: { ...ALL( 'door' ), title: t( 'Open' ), text: t( 'Come in: we are open until 6 pm.' ), weekdays: '123456', hours_from: '09:00', hours_to: '18:00', on: 'load', delay: 1, again: 'sign', bg: '#fffbeb', accent: '#b45309' } },
+		{ key: 'closed', name: t( 'Closed for the holidays' ), when: t( 'Door sign, on the days you choose' ), data: { ...ALL( 'door' ), title: t( 'Closed' ), text: t( 'We are closed from 24 to 27 December. Orders leave again on the 28th.' ), on: 'load', delay: 1, again: 'sign', bg: '#ffffff', accent: '#0a0a0a' } },
+		{ key: 'order', name: t( 'Order by 2 pm' ), when: t( 'Bar at the foot, weekday mornings' ), data: { ...ALL( 'bottom' ), title: t( 'Order by 2 pm' ), text: t( 'and it leaves today.' ), weekdays: '12345', hours_from: '06:00', hours_to: '14:00', on: 'load', delay: 2, again: 'day', bg: '#1e3a8a', accent: '#fbbf24', buttons: 'soft' } },
+		{ key: 'new', name: t( 'New in' ), when: t( 'Corner card, after a few seconds' ), data: { ...ALL( 'corner' ), title: t( 'New in the shop' ), text: t( 'The spring collection has arrived.' ), button: t( 'Have a look' ), on: 'load', delay: 5, again: 'week', bg: '#ffffff', accent: '#0a0a0a', radius: 12, buttons: 'square' } },
+		{ key: 'event', name: t( 'Event' ), when: t( 'Popup, with the days to go' ), data: { ...BIG, title: t( 'Workshop on Saturday' ), text: t( 'Two hours, all materials included. Ten places.' ), button: t( 'Book a place' ), until: inDays( 14 ), until_words: t( 'Starts in' ), on: 'load', delay: 4, again: 'week', bg: '#3b0764', accent: '#f0abfc', radius: 22 } },
+		{ key: 'leave', name: t( 'Before you go' ), when: t( 'Popup, when the visitor is about to leave' ), data: { ...BIG, title: t( 'Before you go' ), text: t( 'Here is 5% off, for today only.' ), code: 'STAY5', code_words: t( 'Your code' ), on: 'leave', again: 'day', bg: '#0a0a0a', accent: '#facc15', radius: 16 } },
+		{ key: 'ticker', name: t( 'News in a line' ), when: t( 'Ticker at the top, always' ), data: { ...ALL( 'ticker' ), text: t( 'Gift cards are here · Free delivery over £50 · Open on Sunday from 10 to 4' ), on: 'load', delay: 0, again: 'day', bg: '#f59e0b', accent: '#0a0a0a', speed: 'normal' } },
+		{ key: 'help', name: t( 'Need a hand?' ), when: t( 'Floating, when the visitor stops' ), data: { ...ALL( 'floating' ), title: t( 'Need a hand?' ), text: t( 'Call or write to us: we answer within the day.' ), button: t( 'Contact us' ), on: 'idle', idle: 30, again: 'day', bg: '#2563eb', accent: '#ffffff' } },
 	];
 
 	/* Drawings of the layouts: a page, and the notice on it. */
@@ -40,6 +56,8 @@
 		bottom: PAGE + '<rect y="49" width="96" height="11" rx="2"/>',
 		floating: PAGE + '<rect x="20" y="43" width="56" height="11" rx="5.5"/>',
 		corner: PAGE + '<rect x="56" y="30" width="34" height="24" rx="4"/>',
+		drawer: PAGE + '<rect width="96" height="60" rx="4" opacity=".22"/><path d="M62 0h30a4 4 0 0 1 4 4v52a4 4 0 0 1-4 4H62z"/>',
+		hint: PAGE + '<rect x="14" y="10" width="26" height="9" rx="2" opacity=".45"/><path d="M27 24l5 6H54a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4V34a4 4 0 0 1 4-4h8z"/>',
 		sheet: PAGE + '<path d="M22 30a6 6 0 0 1 6-6h40a6 6 0 0 1 6 6v30H22z"/>',
 		ticker: PAGE + '<rect width="96" height="11" rx="2"/><path d="M62 30H34m7-6-7 6 7 6" fill="none" stroke="currentColor" stroke-width="3"/>',
 		door: PAGE + '<path d="M48 3 36 16M48 3l12 13" fill="none" stroke="currentColor" stroke-width="2"/><rect x="29" y="16" width="38" height="24" rx="3"/>',
@@ -55,6 +73,41 @@
 	function sceneOf( layout, look ) {
 		const box = h( 'span', { class: 'tsl-p-scene', 'aria-hidden': 'true' }, drawing( layout || 'popup' ) );
 		box.style.setProperty( '--c', ( look && look.bg ) || D.defaults.bg || '#0a0a0a' );
+		return box;
+	}
+	/** White or black, whichever reads better on a colour: as the notice itself does. */
+	const inkOn = ( hex ) => {
+		const n = parseInt( String( hex || '#0a0a0a' ).replace( '#', '' ).padEnd( 6, '0' ).slice( 0, 6 ), 16 );
+		const lin = ( c ) => ( c /= 255 ) <= 0.03928 ? c / 12.92 : Math.pow( ( c + 0.055 ) / 1.055, 2.4 );
+		const l = 0.2126 * lin( n >> 16 ) + 0.7152 * lin( ( n >> 8 ) & 255 ) + 0.0722 * lin( n & 255 );
+		return l > 0.36 ? '#0a0a0a' : '#ffffff';
+	};
+	/** An example drawn small, as it will look: a page, and the notice on it with its words, colours and parts. */
+	function exampleOf( d ) {
+		const slim = [ 'top', 'bottom', 'ticker', 'floating' ].includes( d.layout );
+		const parts = [
+			d.title ? h( 'b', { text: d.title } ) : null,
+			h( 'i', { text: slim ? String( d.text || '' ).split( ' · ' )[ 0 ] : d.text } ),
+		];
+		if ( ! slim ) {
+			if ( d.until ) {
+				parts.push( h( 'span', { class: 'tsl-p-ex__clock' }, ...[ '6', '23', '59' ].map( ( x ) => h( 'u', { text: x } ) ) ) );
+			}
+			if ( d.code ) {
+				parts.push( h( 'span', { class: 'tsl-p-ex__code', text: d.code } ) );
+			}
+			if ( d.signup ) {
+				parts.push( h( 'span', { class: 'tsl-p-ex__field' } ) );
+			}
+		}
+		if ( d.button || d.signup ) {
+			parts.push( h( 'span', { class: 'tsl-p-ex__btn', text: d.button || d.signup_button || t( 'Sign up' ) } ) );
+		}
+		const box = h( 'span', { class: 'tsl-p-ex is-' + d.layout, 'aria-hidden': 'true' },
+			h( 'span', { class: 'tsl-p-ex__page' }, h( 'span' ), h( 'span' ), h( 'span' ) ),
+			h( 'span', { class: 'tsl-p-ex__box' }, ...parts.filter( Boolean ) )
+		);
+		box.style.cssText = '--bg:' + d.bg + ';--ink:' + ( d.ink || inkOn( d.bg ) ) + ';--ac:' + d.accent + ';--on:' + inkOn( d.accent ) + ';--r:' + Math.round( ( d.radius ?? 16 ) / 3 ) + 'px;--b:' + ( { square: '1px', soft: '3px' }[ d.buttons ] || '99px' );
 		return box;
 	}
 	const layoutName = ( key ) => ( D.layouts.find( ( l ) => l.key === key ) || {} ).label || t( 'Not shown' );
@@ -88,12 +141,12 @@
 			}
 		}
 		function add() {
-			const start = ( cover, name, fn ) => h( 'button', { type: 'button', class: 'tsl-t-start', onclick: fn }, cover, h( 'b', { text: name } ) );
+			const start = ( cover, name, fn, when ) => h( 'button', { type: 'button', class: 'tsl-t-start', onclick: fn }, cover, h( 'span', { class: 'tsl-t-start__words' }, h( 'b', { text: name } ), when ? h( 'small', { text: when } ) : null ) );
 			const box = ask( t( 'New notice' ), [
 				h( 'p', { class: 'tsl-s-help', text: t( 'Start empty, or from an example to change.' ) } ),
 				h( 'div', { class: 'tsl-t-starts' },
 					start( h( 'span', { class: 'tsl-t-start__icon' }, icon( 'plus' ) ), t( 'Empty notice' ), () => make( '/create', { name: t( 'New notice' ), data: {} } ) ),
-					STARTS.map( ( s ) => start( sceneOf( s.data.layout, s.data ), s.name, () => make( '/create', { name: s.name, data: s.data } ) ) )
+					STARTS.map( ( s ) => start( exampleOf( s.data ), s.name, () => make( '/create', { name: s.name, data: s.data } ), s.when ) )
 				),
 			] );
 			box.querySelector( '.tsl-t-start' ).focus();
@@ -133,12 +186,12 @@
 					[ 'publish_posts', t( 'Authors too' ), t( 'Who writes and publishes posts. They see and change every notice.' ) ],
 				], now.who )
 			);
-			const warn = h( 'p', { class: 'tsl-s-help tsl-s-warn', hidden: ! now.leave, text: t( 'Deleting the plugin will also delete all the notices (now %d), with their drafts, styles and trash, for good. The pictures of your media library stay.', now.notices ) } );
+			const warn = h( 'p', { class: 'tsl-s-help tsl-s-warn', hidden: ! now.leave, text: t( 'Deleting the plugin will also delete all the notices (now %d), with their drafts, styles and trash, and the email addresses of Sign-ups, for good. The pictures of your media library stay.', now.notices ) } );
 			const leave = h( 'fieldset', { class: 'tsl-s-field tsl-s-set', onchange: ( e ) => ( warn.hidden = e.target.value !== '1' ) },
 				h( 'legend', { class: 'tsl-s-label', text: t( 'If Taselo Popups is deleted' ) } ),
 				...radios( id + 'l', [
 					[ '0', t( 'Keep the notices' ), t( 'They come back if you install it again.' ) ],
-					[ '1', t( 'Delete them too' ), t( 'For good, with their drafts, styles and trash.' ) ],
+					[ '1', t( 'Delete them too' ), t( 'For good, with their drafts, styles, trash and sign-ups.' ) ],
 				], now.leave ? '1' : '0' ),
 				warn
 			);
@@ -175,6 +228,58 @@
 			fill();
 			ask( t( 'Trash' ), list );
 		}
+		/** The email addresses given in the notices: searched, downloaded, deleted. For administrators. */
+		async function askSignups() {
+			let people = [];
+			let csv = '';
+			const id = 'tsl-p-people-' + ++uid;
+			const count = h( 'p', { class: 'tsl-s-help', role: 'status' } );
+			const list = h( 'ul', { class: 'tsl-t-list tsl-p-people', id } );
+			const download = h( 'a', { class: 'tsl-s-btn tsl-s-btn--main', href: '#' }, icon( 'import' ), h( 'span', { text: t( 'Download as CSV' ) } ) );
+			let timer = 0;
+			const search = h( 'input', { type: 'search', class: 'tsl-s-input', placeholder: t( 'Search addresses and names' ), 'aria-label': t( 'Search addresses and names' ), 'aria-controls': id, oninput: () => {
+				clearTimeout( timer );
+				timer = setTimeout( () => load(), 300 );
+			} } );
+			const fill = ( all ) => {
+				D.signups.count = all;
+				count.textContent = all === 1 ? t( 'One address.' ) : t( '%d addresses.', all );
+				download.href = csv;
+				download.hidden = ! all;
+				list.replaceChildren( ...( people.length ? people.map( ( x ) => h( 'li', {},
+					h( 'span', { class: 'tsl-p-person' }, h( 'b', { text: x.email } ), h( 'small', { text: [ x.name, x.date, x.notice ].filter( Boolean ).join( ' · ' ) } ) ),
+					iconBtn( t( 'Delete %s', x.email ), 'trash', { class: 'tsl-s-icon tsl-s-icon--sm', onclick: async () => {
+						if ( await window.TaseloAsk( { title: t( 'Delete %s?', x.email ), text: t( 'It cannot be brought back.' ), yes: t( 'Delete' ), no: t( 'Cancel' ), danger: true } ) ) {
+							load( [ x.id ] );
+						}
+					} } )
+				) ) : [ h( 'li', { class: 'tsl-s-help', text: search.value ? t( 'No address has these words.' ) : t( 'No sign-ups yet. Turn on "Ask for an email address" in the Message of a notice.' ) } ) ] ) );
+				draw();
+			};
+			async function load( remove ) {
+				try {
+					const r = await api( { path: D.path + '/signups', method: 'POST', data: { search: search.value.trim(), delete: remove || [] } } );
+					people = r.people;
+					csv = r.csv;
+					fill( r.count );
+					if ( remove ) {
+						toast( t( 'Deleted' ) );
+					}
+				} catch ( e ) {
+					fail( e );
+				}
+			}
+			ask( t( 'Sign-ups' ), [
+				h( 'p', { class: 'tsl-s-help', text: t( 'The addresses given in your notices, with the box ticked. They stay on your site: download them for your mailing service. WordPress\'s privacy tools (Tools › Export and Erase Personal Data) find them too.' ) } ),
+				h( 'div', { class: 'tsl-s-row' }, search, download ),
+				count,
+				list,
+			] );
+			await load();
+			search.focus();
+		}
+		/** Seen, clicked, closed: what visitors did with a notice. */
+		const numbersOf = ( n ) => n && n.seen ? [ t( '%d seen', n.seen ), n.clicked ? t( '%d clicked', n.clicked ) : '', n.joined ? t( '%d signed up', n.joined ) : '' ].filter( Boolean ).join( ' · ' ) : '';
 		function tile( g ) {
 			const [ computer, tablet, phone ] = g.layouts || [];
 			const shapes = [ ...new Set( [ computer, tablet, phone ].filter( ( x ) => x && x !== 'none' ) ) ].map( layoutName ).join( ', ' );
@@ -190,6 +295,7 @@
 				// The same drawing as in Taselo Hub: the notice on a page, in its layout, colours and heading.
 				h( 'span', { class: 'tsl-s-tile__cover' }, g.src ? h( 'img', { class: 'tsl-p-cover', src: g.src, alt: '', loading: 'lazy', decoding: 'async' } ) : sceneOf( computer && computer !== 'none' ? computer : phone, g.look ) ),
 				h( 'b', { text: g.name } ), h( 'small', { text: [ state, shapes ].filter( Boolean ).join( ' · ' ) } ),
+				numbersOf( g.numbers ) ? h( 'small', { class: 'tsl-p-numbers' }, icon( 'numbers' ), h( 'span', { text: numbersOf( g.numbers ) } ) ) : null,
 				g.pages.length ? h( 'small', { class: 'tsl-s-tile__pages', title: g.pages.map( ( x ) => x.title ).join( ', ' ) }, icon( 'use' ), h( 'span', { text: t( 'On: %s', g.pages[ 0 ].title ) } ), g.pages.length > 1 ? h( 'span', { class: 'tsl-s-tile__more', text: t( '+%d more', g.pages.length - 1 ) } ) : null ) : null
 			), more );
 			return li;
@@ -200,6 +306,7 @@
 			actions.querySelectorAll( '[data-home]' ).forEach( ( n ) => n.remove() );
 			actions.prepend( ...[
 				trashed.length ? btn( String( trashed.length ), { 'data-home': '1', class: 'tsl-s-btn tsl-s-btn--quiet', 'aria-label': t( 'Trash' ) + ' (' + trashed.length + ')', title: t( 'Trash' ), onclick: askTrash }, 'trash' ) : '',
+				D.signups ? btn( t( 'Sign-ups' ) + ( D.signups.count ? ' ' + D.signups.count : '' ), { 'data-home': '1', class: 'tsl-s-btn tsl-s-btn--quiet', onclick: askSignups }, 'mail' ) : '',
 				D.settings ? iconBtn( t( 'Settings' ), 'gear', { 'data-home': '1', class: 'tsl-s-icon tsl-s-icon--bar', onclick: askSettings } ) : '',
 				btn( t( 'New notice' ), { 'data-home': '1', class: 'tsl-s-btn tsl-s-btn--main', onclick: add }, 'plus' ),
 			].filter( Boolean ) );
@@ -209,8 +316,10 @@
 				return ! words.length || words.every( ( w ) => text.includes( w ) );
 			} );
 			inner.replaceChildren( ...[
+				words.length ? null : P.askCard( D.ask ),
 				list.length ? h( 'ul', { class: 'tsl-s-tiles is-l' }, list.map( tile ) ) : h( 'div', { class: 'tsl-s-empty' }, h( 'h2', { text: words.length ? t( 'No notice has these words.' ) : t( 'No notices yet' ) } ), words.length ? null : h( 'p', { text: t( 'Sales, closing days, free delivery: a notice with the right shape for each screen, that people don’t mind.' ) } ), words.length ? null : btn( t( 'New notice' ), { class: 'tsl-s-btn tsl-s-btn--main', onclick: add }, 'plus' ) ),
 				list.length > 1 ? h( 'p', { class: 'tsl-s-help tsl-p-order', text: t( 'When two notices that stop the visitor are due at once, the one higher in this list shows; the other waits for the next page.' ) } ) : null,
+				words.length || ! list.length ? null : P.askLine( D.ask ),
 			].filter( Boolean ) );
 		}
 		root.classList.add( 'is-home' );
@@ -224,6 +333,11 @@
 			if ( D.settings ) {
 				askSettings();
 			}
+		}
+		if ( params.has( 'signups' ) && D.signups ) {
+			params.delete( 'signups' );
+			history.replaceState( null, '', location.pathname + '?' + params );
+			askSignups();
 		}
 		if ( params.has( 'new' ) ) {
 			params.delete( 'new' );
@@ -384,7 +498,8 @@
 	url.protocol = location.protocol;
 	url.host = location.host;
 	frame.src = url.href;
-	const again = btn( t( 'Show it arriving again' ), { class: 'tsl-s-btn tsl-p-again', onclick: () => preview( 0, true ) }, 'refresh' );
+	// A small round button in the top corner where no notice keeps its close button.
+	const again = h( 'button', { type: 'button', class: 'tsl-s-icon tsl-p-again', title: t( 'Show it arriving again' ), onclick: () => preview( 0, true ) }, icon( 'refresh' ), h( 'span', { text: t( 'Play again' ) } ) );
 	const stage = h( 'div', { class: 'tsl-s-stage tsl-p-stage' }, h( 'div', { class: 'tsl-s-screen' }, frame ) );
 	const note = h( 'p', { class: 'tsl-s-note', role: 'alert', hidden: true, text: t( 'The preview could not be loaded.' ) } );
 	const check = h( 'div', { class: 'tsl-t-check', role: 'status', hidden: true } );
@@ -455,11 +570,32 @@
 	new ResizeObserver( fit ).observe( stage );
 
 	/* The layout of the screen shown ---------------------------------------------------- */
-	const layoutNow = () => S.data[ LAYOUT[ S.device ] ];
-	const setLayout = ( key ) => change( () => ( S.data[ LAYOUT[ S.device ] ] = key ) );
-	const SLIM = [ 'top', 'bottom', 'floating', 'ticker' ];
+	// One layout for every screen, fitting itself to each, unless the notice has "A different layout on each
+	// screen". Either way a screen can leave it out ('none').
+	const perScreen = () => !! S.data.per_screen;
+	const oneLayout = () => Object.values( LAYOUT ).map( ( k ) => S.data[ k ] ).find( ( k ) => k && k !== 'none' ) || 'popup';
+	const shownHere = () => S.data[ LAYOUT[ S.device ] ] !== 'none';
+	const layoutNow = () => ( perScreen() || ! shownHere() ? S.data[ LAYOUT[ S.device ] ] : oneLayout() );
+	const lastShown = {}; // with a layout for each screen: the one a screen had before it was hidden
+	const setLayout = ( key ) => change( () => {
+		const keys = Object.values( LAYOUT );
+		if ( perScreen() ) {
+			S.data[ LAYOUT[ S.device ] ] = key;
+			return;
+		}
+		keys.forEach( ( k ) => ( S.data[ k ] = S.data[ k ] === 'none' ? 'none' : key ) );
+		if ( keys.every( ( k ) => S.data[ k ] === 'none' ) ) {
+			S.data[ LAYOUT[ S.device ] ] = key; // shown nowhere: chosen here, it shows here
+		}
+	} );
+	const turnScreens = ( on ) => change( () => {
+		const one = oneLayout();
+		S.data.per_screen = on;
+		Object.values( LAYOUT ).forEach( ( k ) => ( S.data[ k ] = S.data[ k ] === 'none' ? 'none' : one ) ); // off: one for all, the screens left out stay out
+	} );
+	const SLIM = ( D.kinds && D.kinds.slim ) || [ 'top', 'bottom', 'floating', 'ticker' ];
 	/** The bars that give the page room, and on which side: two on one side stack. */
-	const SIDE = { top: 'top', ticker: 'top', bottom: 'bottom' };
+	const SIDE = ( D.kinds && D.kinds.push ) || { top: 'top', ticker: 'top', bottom: 'bottom' };
 	const firstWords = () => String( S.data.text || '' ).split( /\n\s*\n/ )[ 0 ].replace( /<[^>]*>/g, '' ).trim();
 	/** What would not work well on this screen, with the way out. */
 	function drawCheck() {
@@ -473,11 +609,15 @@
 		if ( ! String( S.data.title || '' ).trim() && ! String( S.data.text || '' ).trim() && ! String( S.data.button || '' ).trim() ) {
 			say = t( 'The notice has no words yet: write them in Message.' );
 			fix = [ t( 'Go to Message' ), () => go( 'message' ) ];
+		} else if ( l === 'hint' && ! String( S.data.hint_at || '' ).trim() ) {
+			say = t( 'A hint points at a part of the page: write which, under the layout. Until then it stands in the corner.' );
+		} else if ( S.data.signup && [ 'floating', 'ticker', 'door', 'hint' ].includes( l ) ) {
+			say = t( '%s does not show the email form: on this screen choose Popup, Side panel, Sheet, Corner or a bar.', layoutName( l ) );
 		} else if ( SLIM.includes( l ) && ( String( S.data.title || '' ) + firstWords() ).length > 140 ) {
 			say = t( 'The words are long for a bar: a short message is read. Or choose a larger layout.' );
 		} else if ( S.device === 'phone' && l === 'popup' && S.data.on === 'load' ) {
-			say = t( 'On a phone a popup that opens at once comes up as a sheet: it covers less of the page, and Google prefers it. To keep the popup, choose another moment in Rules.' );
-			fix = [ t( 'Go to Rules' ), () => go( 'rules' ) ];
+			say = t( 'On a phone a popup that opens at once comes up as a sheet: it covers less of the page, and Google prefers it. To keep the popup, choose another moment in When.' );
+			fix = [ t( 'Choose when it appears' ), () => go( 'rules' ) ];
 		} else if ( D.stops.includes( l ) && others.length ) {
 			say = t( 'Another notice that stops the visitor is on: %s. Only one shows at a time; the first in the list wins.', others.map( ( n ) => n.name ).join( ', ' ) );
 		} else if ( SIDE[ l ] && besides.length ) {
@@ -663,8 +803,14 @@
 	}
 	/* Design --------------------------------------------------------------------------- */
 	/** The settings of one layout: seen with it. */
-	const OWN = { side: 'corner', picture_place: 'popup' };
-	const lastShown = {}; // the layout a screen had before it was hidden
+	// The options of Layout besides the three screens (those of add-ons too): each seen with the layouts its rule names.
+	const SCREEN_KEYS = [ 'layout', 'layout_tablet', 'layout_phone', 'per_screen' ];
+	/** Of a rule: the layouts it names (its 'any' over the screens), and the rest of it (what else it needs). */
+	const layoutRule = ( rule ) => {
+		const parts = rule && rule[ 0 ] === 'all' ? rule[ 1 ] : [ rule ];
+		const any = parts.find( ( r ) => r && r[ 0 ] === 'any' && r[ 1 ].some( ( x ) => SCREEN_KEYS.includes( x[ 0 ] ) ) );
+		return { layouts: any ? [ ...new Set( any[ 1 ].flatMap( ( r ) => ( SCREEN_KEYS.includes( r[ 0 ] ) ? r[ 1 ] : [] ) ) ) ] : [], rest: parts.filter( ( r ) => r && r !== any ) };
+	};
 	function layoutBox() {
 		const art = h( 'span', { class: 'tsl-s-layout-now__art' } );
 		const name = h( 'span', { class: 'tsl-s-layout-now__name' } );
@@ -696,41 +842,38 @@
 			changeBtn.setAttribute( 'aria-label', on ? t( 'Close' ) : t( 'Change layout' ) );
 			changeBtn.setAttribute( 'aria-expanded', String( on ) );
 			if ( on ) {
-				list.querySelector( '[aria-pressed="true"]' ).focus();
+				( list.querySelector( '[aria-pressed="true"]' ) || list.querySelector( 'button' ) ).focus();
 			}
 		}
-		const screenName = () => ( { computer: t( 'Computer' ), tablet: t( 'Tablet' ), phone: t( 'Phone' ) } )[ S.device ];
-		const box = fold( 'layout', t( 'Layout' ), screenName,
-			h( 'div', { class: 'tsl-s-layout-now' }, art, h( 'span', { class: 'tsl-s-layout-now__words' }, name, what ), changeBtn ), list,
-			h( 'p', { class: 'tsl-s-help', text: t( 'Each screen has its own: choose the screen at the top.' ) } ) );
-		// Shown or not on this screen: hidden, it keeps the layout it had, for when it comes back.
+		const layoutName = () => ( D.layouts.find( ( x ) => x.key === layoutNow() ) || { label: t( 'Not shown' ) } ).label;
+		// A different layout on each screen: the switch, and a row for each screen (the same in every Taselo plugin).
+		const each = P.screens( { on: perScreen, turn: turnScreens, layoutOf: ( s ) => S.data[ LAYOUT[ s ] ], nameOf: ( k ) => ( D.layouts.find( ( x ) => x.key === k ) || { label: k } ).label, drawing, here: () => S.device, pick: ( s ) => {
+			device( s );
+			show( true );
+		} } );
+		watchers.push( each.update );
+		const box = fold( 'layout', t( 'Layout' ), layoutName,
+			h( 'div', { class: 'tsl-s-layout-now' }, art, h( 'span', { class: 'tsl-s-layout-now__words' }, name, what ), changeBtn ), list, each.node );
+		// Shown or not on this screen: the layout stays the same, for when it comes back.
 		const shownId = 'tsl-p-shown-' + ++uid;
 		const shownBox = h( 'input', { type: 'checkbox', role: 'switch', class: 'tsl-switch', id: shownId, onchange: ( e ) => {
-			if ( e.target.checked ) {
-				setLayout( lastShown[ S.device ] || D.defaults[ LAYOUT[ S.device ] ] || 'popup' );
-			} else {
-				lastShown[ S.device ] = layoutNow();
-				setLayout( 'none' );
+			const here = LAYOUT[ S.device ];
+			if ( ! e.target.checked ) {
+				lastShown[ S.device ] = S.data[ here ];
 			}
+			const back = perScreen() ? lastShown[ S.device ] || oneLayout() : oneLayout();
+			change( () => ( S.data[ here ] = e.target.checked ? back : 'none' ) );
 		} } );
 		const shownLabel = h( 'label', { class: 'tsl-s-label', for: shownId } );
 		const shown = h( 'div', { class: 'tsl-s-field tsl-s-field--switch', 'data-control': 'shown' }, shownLabel, shownBox );
 		watchers.push( () => {
-			shownBox.checked = layoutNow() !== 'none';
+			shownBox.checked = shownHere();
 			shownLabel.textContent = { computer: t( 'Shown on a computer' ), tablet: t( 'Shown on a tablet' ), phone: t( 'Shown on a phone' ) }[ S.device ];
 		} );
-		const own = Object.entries( OWN ).map( ( [ key, layout ] ) => {
-			const node = control( Object.assign( {}, options[ key ], { show_if: null } ) );
-			// Under the layout of this screen; and what else it needs, after the layouts (a column of pictures).
-			const rule = options[ key ].show_if || [];
-			const rest = rule[ 0 ] === 'all' ? rule[ 1 ].slice( 1 ) : [];
-			watchers.push( () => ( node.hidden = layoutNow() !== layout || ! rest.every( shows ) ) );
-			return node;
-		} );
-		list.after( shown, ...own );
+		list.after( shown );
 		box.dataset.control = 'layout';
 		watchers.push( () => {
-			const l = D.layouts.find( ( x ) => x.key === layoutNow() ) || { key: 'none', label: t( 'Not shown' ), text: t( 'Visitors on this screen do not see it.' ) };
+			const l = D.layouts.find( ( x ) => x.key === layoutNow() ) || ( shownHere() ? D.layouts[ 0 ] : { key: 'none', label: t( 'Not shown' ), text: t( 'Visitors on this screen do not see it.' ) } );
 			name.textContent = l.label;
 			what.textContent = l.text;
 			art.replaceChildren( drawing( l.key ) );
@@ -855,11 +998,30 @@
 		return Object.entries( out );
 	};
 	options.size.usual = 16;
+	/** The options of the layout of this screen, as in Gallery: after Styles, in a row that folds; none, no row. */
+	function ownBox() {
+		const nodes = D.options.filter( ( c ) => c.panel === options.layout.panel && ! SCREEN_KEYS.includes( c.key ) ).map( ( c ) => {
+			const { layouts, rest } = layoutRule( c.show_if );
+			const node = control( Object.assign( {}, options[ c.key ], { show_if: null } ) );
+			// Under the layout of this screen; and what else it needs (a picture, for where the picture goes).
+			node.hidden = ! layouts.includes( layoutNow() ) || ! rest.every( shows );
+			watchers.push( () => ( node.hidden = ! layouts.includes( layoutNow() ) || ! rest.every( shows ) ) );
+			return node;
+		} );
+		const title = h( 'span', { class: 'tsl-s-fold__title' } );
+		const own = h( 'details', { class: 'tsl-s-own', open: true }, h( 'summary', {}, title, icon( 'down' ) ), h( 'div', { class: 'tsl-s-own__in' }, nodes ) );
+		watchers.push( () => {
+			own.hidden = nodes.every( ( n ) => n.hidden );
+			title.textContent = t( 'Options: %s', ( D.layouts.find( ( x ) => x.key === layoutNow() ) || { label: '' } ).label );
+		} );
+		return own;
+	}
 	function styleTab() {
 		return [
 			layoutBox(),
-			h( 'div', { class: 'tsl-s-groups' }, groupsOf( 'style' ).map( ( [ title, list ], i ) => P.groupBox( title, list.map( ( c ) => control( c ) ), i === 0 ) ) ),
 			stylesFold(),
+			ownBox(),
+			h( 'div', { class: 'tsl-s-groups' }, groupsOf( 'style' ).map( ( [ title, list ], i ) => P.groupBox( title, list.map( ( c ) => control( c ) ), i === 0 ) ) ),
 		];
 	}
 	/** Groups of a tab, in the order given: [ key, title, [ option keys or nodes ] ]. */
@@ -870,8 +1032,10 @@
 				[ 'words', t( 'Words' ), [ 'title', 'text' ] ],
 				[ 'buttons', t( 'Buttons' ), [ 'button', 'link', 'button2', 'link2' ] ],
 				[ 'picture', t( 'Picture or video' ), [ 'picture', 'picture_alt', 'video' ] ],
-				[ 'form', t( 'Form' ), [ 'form' ] ],
 				[ 'countdown', t( 'Countdown' ), [ 'until', 'until_time', 'until_words' ] ],
+				[ 'code', t( 'Discount code' ), [ 'code', 'code_words' ] ],
+				[ 'signup', t( 'Email sign-up' ), [ 'signup', 'signup_name', 'signup_button', 'signup_consent', 'signup_thanks' ] ],
+				[ 'form', t( 'A form of your site' ), [ 'form' ] ],
 			] ),
 		];
 	}
@@ -931,13 +1095,32 @@
 		} );
 		return node;
 	}
+	/** The days of the week, as seven buttons; none pressed is every day. Kept as digits: 1 Monday … 7 Sunday. */
+	function weekdaysBox() {
+		const id = 'tsl-p-days-' + ++uid;
+		const names = [ t( 'Mon' ), t( 'Tue' ), t( 'Wed' ), t( 'Thu' ), t( 'Fri' ), t( 'Sat' ), t( 'Sun' ) ];
+		const full = [ t( 'Monday' ), t( 'Tuesday' ), t( 'Wednesday' ), t( 'Thursday' ), t( 'Friday' ), t( 'Saturday' ), t( 'Sunday' ) ];
+		const help = h( 'p', { class: 'tsl-s-help' } );
+		const row = h( 'div', { class: 'tsl-p-days', role: 'group', 'aria-labelledby': id }, names.map( ( name, i ) => h( 'button', { type: 'button', class: 'tsl-p-day', 'aria-label': full[ i ], title: full[ i ], text: name, onclick: () => change( () => {
+			const on = new Set( String( S.data.weekdays || '' ).split( '' ).filter( Boolean ) );
+			const d = String( i + 1 );
+			on.has( d ) ? on.delete( d ) : on.add( d );
+			S.data.weekdays = on.size === 7 ? '' : [ ...on ].sort().join( '' );
+		} ) } ) ) );
+		watchers.push( () => {
+			const on = String( S.data.weekdays || '' );
+			[ ...row.children ].forEach( ( b, i ) => b.setAttribute( 'aria-pressed', String( on.includes( String( i + 1 ) ) ) ) );
+			help.textContent = on ? t( 'Only on the days chosen, at the time of your site.' ) : t( 'None chosen: every day.' );
+		} );
+		return h( 'div', { class: 'tsl-s-field', 'data-control': 'weekdays' }, h( 'span', { class: 'tsl-s-label', id, text: t( 'Days of the week' ) } ), row, help );
+	}
 	function rulesTab() {
 		return [
 			grouped( [
-				[ 'when', t( 'When' ), [ 'on', 'delay', 'scroll', 'idle', 'target' ] ],
+				[ 'when', t( 'When it appears' ), [ 'on', 'delay', 'scroll', 'idle', 'target' ] ],
 				[ 'where', t( 'Where' ), [ 'where', placesBox() ] ],
 				[ 'who', t( 'For whom' ), [ 'who' ] ],
-				[ 'days', t( 'Days' ), [ 'from', 'to' ] ],
+				[ 'days', t( 'Days and hours' ), [ 'from', 'to', weekdaysBox(), 'hours_from', 'hours_to' ] ],
 				[ 'closed', t( 'Once it is closed' ), [ 'again' ] ],
 			] ),
 		];
@@ -958,6 +1141,33 @@
 			setTimeout( () => ( copy.textContent = t( 'Copy' ) ), 1600 );
 		} } );
 		return h( 'div', { class: 'tsl-s-row tsl-s-row--code' }, code, copy );
+	}
+	/** What visitors did with it, since it is on the site: totals only, nobody named. */
+	function numbersBox() {
+		const n = D.numbers || {};
+		const share = ( part ) => ( n.seen ? ' (' + Math.round( ( part / n.seen ) * 100 ) + '%)' : '' );
+		const facts = [
+			[ t( 'Seen' ), n.seen || 0, '' ],
+			[ t( 'Clicked' ), n.clicked || 0, share( n.clicked || 0 ) ],
+			[ t( 'Closed' ), n.closed || 0, share( n.closed || 0 ) ],
+		].concat( S.data.signup || n.joined ? [ [ t( 'Signed up' ), n.joined || 0, share( n.joined || 0 ) ] ] : [] );
+		const reset = btn( t( 'Start again from zero' ), { class: 'tsl-s-btn tsl-s-btn--quiet', hidden: ! n.seen, onclick: async () => {
+			if ( ! await window.TaseloAsk( { title: t( 'Start again from zero?' ), text: t( 'The numbers of this notice go back to zero. The sign-ups stay.' ), yes: t( 'Start again from zero' ), no: t( 'Cancel' ), danger: true } ) ) {
+				return;
+			}
+			try {
+				D.numbers = await api( { path: D.path + '/numbers', method: 'POST', data: { collection: D.collection, reset: true } } );
+				refresh( true );
+			} catch ( e ) {
+				fail( e );
+			}
+		} } );
+		return h( 'div', { class: 'tsl-s-plain tsl-p-stats' },
+			h( 'h3', { text: t( 'Numbers' ) } ),
+			h( 'dl', { class: 'tsl-p-facts' }, facts.map( ( [ label, value, more ] ) => h( 'div', {}, h( 'dt', { text: label } ), h( 'dd', {}, h( 'b', { text: Number( value ).toLocaleString() } ), more ? h( 'small', { text: more } ) : null ) ) ) ),
+			h( 'p', { class: 'tsl-s-help', text: n.since ? t( 'Since %s, on this site only. Visits by people who are logged in do not count.', new Date( n.since * 1000 ).toLocaleDateString() ) : t( 'They start when the notice is on the site. Visits by people who are logged in do not count.' ) } ),
+			reset
+		);
 	}
 	function useTab() {
 		const back = btn( t( 'Back to the published version' ), { onclick: async () => {
@@ -991,12 +1201,14 @@
 		} );
 		const todo = [
 			S.data.picture && ! String( S.data.picture_alt || '' ).trim() && t( 'The picture has no description, for who cannot see it.' ),
-			S.data.on === 'click' && ! String( S.data.target || '' ).trim() && t( 'It appears only with a click: put a link to %s in your pages, or choose the part to click in Rules.', D.anchor ),
+			S.data.on === 'click' && ! String( S.data.target || '' ).trim() && t( 'It appears only with a click: put a link to %s in your pages, or choose the part to click in When.', D.anchor ),
 			[ 'only', 'not' ].includes( S.data.where ) && ! S.data.places.length && t( 'Where: no page chosen yet.' ),
 			S.data.to && S.data.from && S.data.to < S.data.from && t( 'Days: the last one comes before the first.' ),
+			S.data.hours_from && S.data.hours_from === S.data.hours_to && t( 'Hours: it starts and ends at the same time, so it never shows.' ),
 		].filter( Boolean );
 		return [
 			h( 'div', { class: 'tsl-s-use' }, control( options.active ), state ),
+			numbersBox(),
 			h( 'h3', { text: t( 'Open it with a link' ) } ),
 			h( 'p', { class: 'tsl-s-help', text: t( 'A link to this address, in any page or menu, opens the notice: whatever its rules.' ) } ),
 			copyRow( D.anchor, t( 'Link' ) ),
@@ -1010,7 +1222,7 @@
 	}
 
 	/* Rail ------------------------------------------------------------------------------- */
-	const TABS = [ [ 'style', t( 'Design' ), styleTab ], [ 'message', t( 'Message' ), messageTab ], [ 'rules', t( 'Rules' ), rulesTab ], [ 'use', t( 'Use it' ), useTab ] ];
+	const TABS = [ [ 'style', t( 'Design' ), styleTab ], [ 'message', t( 'Message' ), messageTab ], [ 'rules', t( 'When' ), rulesTab ], [ 'use', t( 'Use it' ), useTab ] ];
 	const tabs = h( 'div', { class: 'tsl-s-tabs', role: 'tablist', 'aria-label': t( 'Settings' ) }, TABS.map( ( [ key, label ] ) => h( 'button', {
 		type: 'button', role: 'tab', id: 'tsl-s-tab-' + key, 'aria-controls': 'tsl-s-panel', 'data-tab': key,
 		onclick: () => {
@@ -1032,7 +1244,7 @@
 	const panel = h( 'div', { class: 'tsl-s-panel', id: 'tsl-s-panel', role: 'tabpanel', tabindex: '0' } );
 
 	/* Find a setting */
-	const places = D.options.map( ( c ) => ( { key: Object.values( LAYOUT ).includes( c.key ) ? 'layout' : c.key, label: c.label, panel: c.panel, words: plain( [ c.label, c.panel, c.help ].join( ' ' ) ), tab: tabOf( c ), device: Object.keys( LAYOUT ).find( ( d ) => LAYOUT[ d ] === c.key ) } ) );
+	const places = D.options.map( ( c ) => ( { key: Object.values( LAYOUT ).includes( c.key ) || c.key === 'per_screen' ? 'layout' : c.key, label: c.label, panel: c.panel, words: plain( [ c.label, c.panel, c.help ].join( ' ' ) ), tab: tabOf( c ), device: Object.keys( LAYOUT ).find( ( d ) => LAYOUT[ d ] === c.key ) } ) );
 	let results = [];
 	let chosen = 0;
 	const foundList = h( 'ul', { role: 'listbox', id: 'tsl-s-found', 'aria-label': t( 'Settings found' ) } );
@@ -1050,7 +1262,7 @@
 	function drawFound( text ) {
 		const words = plain( text ).split( /\s+/ ).filter( Boolean );
 		results = places.filter( ( p ) => words.every( ( w ) => p.words.includes( w ) ) ).slice( 0, 12 );
-		foundList.replaceChildren( ...results.map( ( p, i ) => h( 'li', { role: 'option', id: 'tsl-s-found-' + i, 'aria-selected': 'false', onclick: () => take( i ), onpointermove: () => chosen !== i && point( i ) }, h( 'b', { text: p.label } ), h( 'small', { text: TABS.find( ( x ) => x[ 0 ] === p.tab )[ 1 ] + ' · ' + p.panel } ) ) ) );
+		foundList.replaceChildren( ...results.map( ( p, i ) => h( 'li', { role: 'option', id: 'tsl-s-found-' + i, 'aria-selected': 'false', onclick: () => take( i ), onpointermove: () => chosen !== i && point( i ) }, h( 'b', { text: p.label } ), h( 'small', { text: [ ...new Set( [ TABS.find( ( x ) => x[ 0 ] === p.tab )[ 1 ], p.panel ] ) ].join( ' · ' ) } ) ) ) );
 		foundList.hidden = ! results.length;
 		foundNone.hidden = !! results.length;
 		showFound( words.length > 0 );
@@ -1121,8 +1333,8 @@
 	const written = () => !! ( String( S.data.title || '' ).trim() || String( S.data.text || '' ).trim() );
 	const STEPS = [
 		{ key: 'write', label: 'Write the message', help: 'A heading, a few words, and a button if it leads somewhere.', done: written, go: () => ( S.tab = 'message' ) },
-		{ key: 'design', label: 'Choose how it looks', help: 'In Design, a layout for each screen, and its colours.', done: () => !! stepsHere.design, go: () => ( S.tab = 'style' ) },
-		{ key: 'rules', label: 'Choose when it appears', help: 'In Rules: when, where, for whom, and what happens once it is closed.', done: () => !! stepsHere.rules, go: () => ( S.tab = 'rules' ) },
+		{ key: 'design', label: 'Choose how it looks', help: 'In Design, the layout, and its colours.', done: () => !! stepsHere.design, go: () => ( S.tab = 'style' ) },
+		{ key: 'rules', label: 'Choose when it appears', help: 'In When: when, where, for whom, and what happens once it is closed.', done: () => !! stepsHere.rules, go: () => ( S.tab = 'rules' ) },
 		{ key: 'published', label: 'Publish', help: 'Your site changes when you choose Publish.', done: () => !! stepsHere.published, go: () => ( publishBtn.disabled ? null : publishBtn.click() ) },
 	];
 	const stepsList = h( 'ol', { class: 'tsl-s-steps__list' } );
@@ -1185,8 +1397,8 @@
 				done[ i ] ? h( 'span', { class: 'screen-reader-text', text: t( 'Done' ) } ) : null )
 		) ) );
 		const had = stepsBox.contains( document.activeElement ); // a step taken from here: the focus stays here
-		stepsNext.replaceChildren( next ? h( 'p', {}, h( 'strong', { text: t( next.label ) } ), ' ', h( 'span', { class: 'tsl-s-help', text: t( next.help ) } ) ) : h( 'p', { text: t( 'Done: this notice is on your site.' ) } ),
-			next ? btn( t( next.key === 'published' ? 'Publish' : 'Go there' ), { class: 'tsl-s-btn tsl-s-btn--main', onclick: () => takeStep( next ) } ) : null );
+		stepsNext.replaceChildren( ...[ next ? h( 'p', {}, h( 'strong', { text: t( next.label ) } ), ' ', h( 'span', { class: 'tsl-s-help', text: t( next.help ) } ) ) : h( 'p', { text: t( 'Done: this notice is on your site.' ) } ),
+			next ? btn( t( next.key === 'published' ? 'Publish' : 'Go there' ), { class: 'tsl-s-btn tsl-s-btn--main', onclick: () => takeStep( next ) } ) : null ].filter( Boolean ) ); // a null would be written as "null"
 		if ( had && ! document.querySelector( 'dialog[open]' ) && document.activeElement === document.body ) {
 			( stepsNext.querySelector( 'button' ) || stepsBox.querySelector( '.tsl-s-steps__off' ) ).focus( { preventScroll: true } );
 		}

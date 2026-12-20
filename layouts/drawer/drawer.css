@@ -1,0 +1,26 @@
+/* As tall as the screen, it comes in from one side, and goes back out the same way. The page goes dark
+   behind it; a tap on the dark part closes it. The words stand in the middle, or from the top when they are many. */
+.tsl-here { inset: 0; display: flex; justify-content: flex-end; }
+.tsl-here[data-side="start"] { justify-content: flex-start; }
+body.admin-bar .tsl-here { top: var(--tsl-wpbar, var(--wp-admin--admin-bar--height, 0px)); }
+.tsl-here .tsl-ntc__veil { display: block; position: absolute; inset: 0; background: rgba(10, 10, 10, 0.5); opacity: 0; pointer-events: auto; transition: opacity 0.35s ease; }
+.tsl-here[data-clear] .tsl-ntc__veil { background: transparent; }
+.tsl-here.is-in .tsl-ntc__veil { opacity: 1; }
+.tsl-here .tsl-ntc__box { width: min(var(--ntc-width, 420px), calc(100% - 44px)); height: 100%; max-height: none; overflow: auto; overscroll-behavior: contain; justify-content: safe center; padding: 64px 28px max(32px, env(safe-area-inset-bottom)); border-radius: 0; border-start-start-radius: var(--ntc-radius); border-end-start-radius: var(--ntc-radius); --ntc-shadow: -18px 0 48px -16px rgba(0, 0, 0, 0.45); transform: translateX(105%); transition: transform 0.5s var(--ntc-ease); }
+.tsl-here[data-side="start"] .tsl-ntc__box { border-radius: 0; border-start-end-radius: var(--ntc-radius); border-end-end-radius: var(--ntc-radius); --ntc-shadow: 18px 0 48px -16px rgba(0, 0, 0, 0.45); transform: translateX(-105%); }
+[dir="rtl"] .tsl-here .tsl-ntc__box { transform: translateX(-105%); }
+[dir="rtl"] .tsl-here[data-side="start"] .tsl-ntc__box { transform: translateX(105%); }
+.tsl-here.is-in .tsl-ntc__box, [dir="rtl"] .tsl-here.is-in .tsl-ntc__box { transform: none; }
+.tsl-here .tsl-ntc__title { font-size: 1.5em; }
+.tsl-here .tsl-ntc__pic { margin: 0 -28px; border-radius: 0; }
+.tsl-here .tsl-ntc__go .tsl-ntc__btn { flex: 1 1 100%; }
+/* Lively, held to the edge: quick and springy, but never pulled off the edge, where a gap would show. */
+.tsl-here[data-motion="lively"] { --ntc-ease: cubic-bezier(0.12, 1, 0.24, 1); }
+
+/* Shape: straight or awning (Rounded is the usual one). Awning: scallops along the edge that faces the page. */
+.tsl-here[data-shape-side="straight"] .tsl-ntc__box { border-radius: 0; }
+.tsl-here[data-shape-side="awning"] .tsl-ntc__box { border-radius: 0; padding-inline-start: 40px; background: radial-gradient(circle at 100% 50%, var(--ntc-bg) 13.5px, transparent 14px) left top / 14px 28px repeat-y, linear-gradient(var(--ntc-bg), var(--ntc-bg)) right / calc(100% - 14px) 100% no-repeat; --ntc-shadow: none; }
+.tsl-here[data-shape-side="awning"][data-side="start"] .tsl-ntc__box { padding-inline: 28px 40px; background: radial-gradient(circle at 0 50%, var(--ntc-bg) 13.5px, transparent 14px) right top / 14px 28px repeat-y, linear-gradient(var(--ntc-bg), var(--ntc-bg)) left / calc(100% - 14px) 100% no-repeat; }
+[dir="rtl"] .tsl-here[data-shape-side="awning"] .tsl-ntc__box { background: radial-gradient(circle at 0 50%, var(--ntc-bg) 13.5px, transparent 14px) right top / 14px 28px repeat-y, linear-gradient(var(--ntc-bg), var(--ntc-bg)) left / calc(100% - 14px) 100% no-repeat; }
+[dir="rtl"] .tsl-here[data-shape-side="awning"][data-side="start"] .tsl-ntc__box { background: radial-gradient(circle at 100% 50%, var(--ntc-bg) 13.5px, transparent 14px) left top / 14px 28px repeat-y, linear-gradient(var(--ntc-bg), var(--ntc-bg)) right / calc(100% - 14px) 100% no-repeat; }
+.tsl-here:not([data-flat])[data-shape-side="awning"] .tsl-ntc__box { filter: drop-shadow(0 0 16px rgba(0, 0, 0, 0.3)); }

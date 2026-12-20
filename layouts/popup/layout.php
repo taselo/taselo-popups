@@ -8,4 +8,6 @@ return array(
 	'family' => __( 'Classic', 'taselo-popups' ), // its group in the list of layouts
 	'text'   => __( 'In the middle, the page goes dark behind it', 'taselo-popups' ),
 	'looks'  => array( 'paper', 'ocean', 'blush' ), // its quick styles (Plugin::looks)
+	'stops'  => true,
+	'modal'  => true,
 );

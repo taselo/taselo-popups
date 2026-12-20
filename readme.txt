@@ -161,6 +161,7 @@ Our JavaScript and CSS files are minified one by one, under the same names, with
 5. Quick styles, your site's colours and your own saved styles.
 6. When: when it appears, where, for whom, on which days, and what happens once it is closed.
 7. On a phone: a door sign, a corner card and a sheet.
+8. Each layout has its own shapes: a cloud, an awning, a ticket, a leaf.
 
 == Changelog ==
 

@@ -603,7 +603,8 @@
 		let say = '';
 		let fix = null;
 		const onHere = ( n ) => ( n.layouts || [] )[ Object.keys( LAYOUT ).indexOf( S.device ) ];
-		const live = ( D.notices || [] ).filter( ( n ) => n.id !== D.collection && n.live && n.active && n.on !== 'click' ); // one that opens only with a click never comes by itself
+		const comes = S.data.active !== false && S.data.on !== 'click'; // this one off, or opened only with a click: it never meets the others by itself
+		const live = ! comes ? [] : ( D.notices || [] ).filter( ( n ) => n.id !== D.collection && n.live && n.active && n.on !== 'click' ); // one that opens only with a click never comes by itself
 		const others = live.filter( ( n ) => D.stops.includes( onHere( n ) ) );
 		const besides = live.filter( ( n ) => SIDE[ onHere( n ) ] && SIDE[ onHere( n ) ] === SIDE[ l ] );
 		if ( ! String( S.data.title || '' ).trim() && ! String( S.data.text || '' ).trim() && ! String( S.data.button || '' ).trim() ) {
@@ -1064,13 +1065,14 @@
 				found.hidden = true;
 				return;
 			}
+			const plain = ( html ) => new DOMParser().parseFromString( html || '', 'text/html' ).body.textContent; // WordPress writes an & as &#038;
 			try {
 				const q = ( type ) => api( { path: '/wp/v2/search?' + new URLSearchParams( { search: words, type, per_page: '8', _fields: 'id,title,subtype,type' } ) } );
 				const [ posts, terms ] = await Promise.all( [ q( 'post' ), q( 'term' ) ] );
 				if ( mine !== asked ) {
 					return;
 				}
-				const list = posts.map( ( x ) => ( { kind: 'post', id: x.id, label: x.title || '#' + x.id, what: x.subtype } ) ).concat( terms.map( ( x ) => ( { kind: 'term', id: x.id, label: x.title, what: x.subtype } ) ) );
+				const list = posts.map( ( x ) => ( { kind: 'post', id: x.id, label: plain( x.title ) || '#' + x.id, what: x.subtype } ) ).concat( terms.map( ( x ) => ( { kind: 'term', id: x.id, label: plain( x.title ), what: x.subtype } ) ) );
 				const taken = ( x ) => S.data.places.some( ( y ) => y.kind === x.kind && y.id === x.id );
 				found.replaceChildren( ...( list.length ? list.map( ( x ) => h( 'li', {}, h( 'button', { type: 'button', disabled: taken( x ), onclick: () => {
 					change( () => S.data.places.push( { kind: x.kind, id: x.id, label: x.label } ) );
@@ -1192,6 +1194,7 @@
 				preview( 0, true );
 			} catch ( e ) {
 				fail( e );
+				pending && save(); // still here: what was about to be saved is
 			}
 		} } );
 		watchers.push( () => ( back.hidden = ! hasDraft || ! live ) );

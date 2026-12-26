@@ -59,10 +59,14 @@ final class Visitors {
 		);
 	}
 
-	/** The notice asked for, when it is on the site; its data, as visitors see it. */
-	private function live( WP_REST_Request $request ): ?array {
+	/**
+	 * The notice asked for, when it is on the site; its data, as visitors see it.
+	 *
+	 * @param bool $placed Also one turned off for the site: placed in a page with the block or the shortcode, it is there.
+	 */
+	private function live( WP_REST_Request $request, bool $placed = false ): ?array {
 		$id  = sanitize_key( (string) $request->get_param( 'notice' ) );
-		$all = '' !== $id ? $this->plugin->store()->on_site() : array();
+		$all = '' !== $id ? $this->plugin->store()->on_site( $placed ) : array();
 		return isset( $all[ $id ] ) ? array( 'id' => $id ) + $this->plugin->clean( $all[ $id ] ) : null;
 	}
 
@@ -73,7 +77,7 @@ final class Visitors {
 
 	/** Only a notice on the site that asks for an email address takes one. */
 	public function asks_for_email( WP_REST_Request $request ): bool {
-		$notice = $this->live( $request );
+		$notice = $this->live( $request, true );
 		return null !== $notice && ! empty( $notice['signup'] );
 	}
 
@@ -88,7 +92,7 @@ final class Visitors {
 
 	/** An email address, with the box ticked. */
 	public function join( WP_REST_Request $request ): WP_REST_Response {
-		$notice = (array) $this->live( $request );
+		$notice = (array) $this->live( $request, true );
 		if ( '' !== trim( (string) $request->get_param( 'website' ) ) ) {
 			return new WP_REST_Response( array( 'ok' => true ), 200 ); // filled by a machine: thanked, not kept
 		}
@@ -117,7 +121,7 @@ final class Visitors {
 	 */
 	private static function slow_enough(): bool {
 		$ip   = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-		$key  = 'taselo_popups_join_' . substr( wp_hash( $ip ), 0, 16 );
+		$key  = 'taselo_popups_join_' . substr( wp_hash( $ip ), 0, 16 ) . '_' . (int) floor( time() / ( 10 * MINUTE_IN_SECONDS ) ); // each 10 minutes count from zero
 		$many = (int) get_transient( $key );
 		if ( $many >= 10 ) {
 			return false;

@@ -18,11 +18,57 @@ final class Site {
 	/** @var array<string, array<string, mixed>>|null The notices of this page. */
 	private ?array $here = null;
 
+	/** @var array<string, bool> The notices some link of this page opens. */
+	private array $linked = array();
+
 	public function __construct( private Plugin $plugin ) {}
 
 	public function register(): void {
 		add_action( 'wp_enqueue_scripts', array( $this, 'files' ) );
 		add_action( 'wp_footer', array( $this, 'write' ), 5 );
+		foreach ( array( 'render_block', 'the_content', 'wp_nav_menu', 'widget_text', 'elementor/frontend/the_content' ) as $words ) {
+			add_filter( $words, array( $this, 'links' ), 99 );
+		}
+	}
+
+	/** A link to #notice-… opens its notice on any page, also where its own pages leave it out: it is brought here. The words stay as they are. */
+	public function links( mixed $html ): mixed {
+		if ( is_string( $html ) && str_contains( $html, '#notice-' ) && did_action( 'wp' ) && preg_match_all( '~\shref=["\'][^"\']*#(notice-[a-z0-9_-]+)["\']~i', $html, $found ) ) {
+			foreach ( array_unique( $found[1] ) as $id ) {
+				if ( ! isset( $this->linked[ $id ] ) ) {
+					$this->linked[ $id ] = true;
+					$this->bring( $id );
+				}
+			}
+		}
+		return $html;
+	}
+
+	/** A notice a link of this page opens, whatever its pages are: here it comes only with that click. */
+	private function bring( string $id ): void {
+		$data = isset( $this->here()[ $id ] ) || ! $this->wanted() ? null : ( $this->plugin->store()->on_site()[ $id ] ?? null );
+		if ( ! $data ) {
+			return;
+		}
+		$data = $this->plugin->clean( $data );
+		if ( self::over( $data ) ) {
+			return;
+		}
+		$data['on']        = 'click';
+		$this->here[ $id ] = $data;
+		if ( did_action( 'wp_enqueue_scripts' ) && ! doing_action( 'wp_enqueue_scripts' ) ) { // the head is written: its styles go at the foot
+			wp_enqueue_style( 'taselo-popups-style' );
+			wp_enqueue_script( 'taselo-popups-view' );
+			$this->words();
+			wp_register_style( 'taselo-popups-brought', false, array( 'taselo-popups-style' ), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- no file: only the lines below.
+			wp_enqueue_style( 'taselo-popups-brought' );
+			wp_add_inline_style( 'taselo-popups-brought', Layouts::css( array_map( static fn( string $key ): array => array( $key ), Plugin::screens( $data ) ) ) );
+		}
+	}
+
+	/** A notice whose last day is long gone stays out of the page; the browser checks the days that are close. */
+	private static function over( array $data ): bool {
+		return '' !== $data['to'] && $data['to'] < gmdate( 'Y-m-d', strtotime( current_datetime()->format( 'Y-m-d' ) . ' -1 day' ) );
 	}
 
 	/** Not in the panel's preview, nor where WordPress shows a page for another reason (embeds, the customizer's frames are fine). */
@@ -39,12 +85,9 @@ final class Site {
 		if ( ! $this->wanted() ) {
 			return $this->here;
 		}
-		$today = current_datetime()->format( 'Y-m-d' );
 		foreach ( $this->plugin->store()->on_site() as $id => $data ) {
 			$data = $this->plugin->clean( $data );
-			// A notice whose last day is long gone stays out of the page; the browser checks the days that are close.
-			$over = '' !== $data['to'] && $data['to'] < gmdate( 'Y-m-d', strtotime( $today . ' -1 day' ) );
-			if ( ! $over && self::on_this_page( $data ) ) {
+			if ( ! self::over( $data ) && self::on_this_page( $data ) ) {
 				$this->here[ $id ] = $data;
 			}
 		}
@@ -168,8 +211,12 @@ final class Site {
 	public function write(): void {
 		$out = '';
 		$this->plugin->hold_forms();
-		foreach ( $this->here() as $id => $data ) {
-			$out .= $this->plugin->notice( $data, (string) $id );
+		$done = array();
+		while ( $next = array_diff_key( $this->here(), $done ) ) { // a notice may have a link to another
+			foreach ( $next as $id => $data ) {
+				$done[ $id ] = true;
+				$out        .= $this->links( $this->plugin->notice( $data, (string) $id ) );
+			}
 		}
 		// Everything of ours is filtered; a form of another plugin goes in after, as that plugin wrote and escaped it (its own styles, scripts and noscript included).
 		$out = '' !== $out ? $this->plugin->forms( wp_kses( '<div class="tsl-ntc-all">' . $out . '</div>', self::allowed() ) ) : $this->plugin->forms( '' );

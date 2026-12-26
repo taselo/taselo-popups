@@ -36,6 +36,26 @@
 	/* A bar at the top or the foot moves the page instead of covering it: the page gets room as tall as the bar. */
 	const PUSH = kinds.push || { top: 'top', ticker: 'top', bottom: 'bottom' };
 	const pushing = new Set(); // the notices open now
+	let own = null; // the padding of the page, from its theme: the room of the bars is added to it
+	/** Read without the bars: the theme may give another one on another width. */
+	function ownRoom() {
+		const body = document.body;
+		const pushed = body.classList.contains( 'tsl-ntc-push' );
+		const was = body.style.transition;
+		if ( pushed ) {
+			body.style.transition = 'none';
+			body.classList.remove( 'tsl-ntc-push' );
+		}
+		const now = getComputedStyle( body );
+		own = { top: now.paddingTop, bottom: now.paddingBottom };
+		if ( pushed ) {
+			body.classList.add( 'tsl-ntc-push' );
+			void body.offsetHeight;
+			body.style.transition = was;
+		}
+		body.style.setProperty( '--tsl-ntc-own-top', own.top );
+		body.style.setProperty( '--tsl-ntc-own-bottom', own.bottom );
+	}
 	function push() {
 		// Two bars on the same side go one after the other, in the order of the page (the first in the list nearest the edge).
 		const room = { top: 0, bottom: 0 };
@@ -47,12 +67,46 @@
 			}
 		} );
 		const body = document.body;
+		own || ownRoom();
 		body.classList.add( 'tsl-ntc-moves' ); // from now on the page moves smoothly, also when the bar goes
 		body.classList.toggle( 'tsl-ntc-push', room.top > 0 || room.bottom > 0 );
 		body.style.setProperty( '--tsl-ntc-top', room.top + 'px' );
 		body.style.setProperty( '--tsl-ntc-bottom', room.bottom + 'px' );
 	}
-	window.addEventListener( 'resize', () => pushing.size && push(), { passive: true } );
+	/* A bar that changes height while it is open (a countdown on two lines, a font just loaded): the room follows it. */
+	const taller = window.ResizeObserver ? new ResizeObserver( () => pushing.size && push() ) : null;
+	window.addEventListener( 'resize', () => {
+		if ( pushing.size ) {
+			ownRoom();
+			push();
+		}
+		hold();
+	}, { passive: true } );
+
+	/* While a popup is open over its veil the page behind does not scroll, and nothing moves where the scrollbar was. */
+	let held = null;
+	function hold() {
+		const n = stopping;
+		const on = !! n && n.open && ! n.preview && MODAL.includes( n.layout ) && ! n.el.hasAttribute( 'data-clear' );
+		if ( on === !! held ) {
+			return;
+		}
+		const root = document.documentElement;
+		const body = document.body;
+		if ( ! on ) {
+			held.at.style.overflow = held.overflow;
+			body.style.paddingRight = held.pad;
+			held = null;
+			return;
+		}
+		const at = window.getComputedStyle( root ).overflowY === 'visible' ? body : root; // whichever of the two scrolls the page
+		const bar = window.innerWidth - root.clientWidth;
+		held = { at, overflow: at.style.overflow, pad: body.style.paddingRight };
+		if ( bar > 0 ) {
+			body.style.paddingRight = ( parseFloat( window.getComputedStyle( body ).paddingRight ) || 0 ) + bar + 'px';
+		}
+		at.style.setProperty( 'overflow', 'hidden', 'important' );
+	}
 
 	/*
 	 * On a phone the WordPress bar of who has logged in scrolls away with the page (WordPress does not fix it there):
@@ -109,9 +163,17 @@
 		return el.getAttribute( 'data-' + ( screen ? screen[ 0 ] : 'computer' ) ) || 'none';
 	}
 
-	/** Its days, as the visitor's calendar says them: from the first to the last, both included. */
+	/**
+	 * Its days, as the visitor's calendar says them: from the first to the last, both included. Hours that go past
+	 * midnight belong to the day they began: after midnight, the day is still the one before.
+	 */
 	function inItsDays( r ) {
 		const d = new Date();
+		const from = minutes( ( r.hours || [] )[ 0 ] );
+		const to = minutes( ( r.hours || [] )[ 1 ] );
+		if ( from !== null && to !== null && from > to && siteNow().min < to ) {
+			d.setDate( d.getDate() - 1 );
+		}
 		const today = d.getFullYear() + '-' + String( d.getMonth() + 1 ).padStart( 2, '0' ) + '-' + String( d.getDate() ).padStart( 2, '0' );
 		return ( ! r.from || today >= r.from ) && ( ! r.to || today <= r.to );
 	}
@@ -275,17 +337,9 @@
 				stopping = this;
 			}
 			this.open = true;
+			this.been = true;
 			this.hideSign();
-			const video = this.el.querySelector( '.tsl-ntc__video[data-video]' );
-			if ( video && ! video.firstChild ) {
-				const frame = document.createElement( 'iframe' );
-				frame.src = video.getAttribute( 'data-video' );
-				frame.title = video.getAttribute( 'data-title' ) || words.video || 'Video';
-				frame.allow = 'accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen';
-				frame.loading = 'lazy';
-				frame.referrerPolicy = 'strict-origin-when-cross-origin'; // YouTube needs to know the site, even where the page sends no referrer
-				video.append( frame );
-			}
+			film( this.el );
 			this.el.hidden = false;
 			if ( ! this.told ) {
 				this.told = true;
@@ -309,7 +363,9 @@
 				this.el.classList.add( 'is-in' );
 				this.el.dispatchEvent( new CustomEvent( 'tsl-notice-in', { bubbles: true, detail: { layout: this.layout } } ) ); // for the layouts of add-ons
 				pushing.add( this );
+				taller && PUSH[ this.layout ] && taller.observe( this.box );
 				push();
+				hold();
 				if ( popup && ! this.preview ) {
 					const first = [ ...this.box.querySelectorAll( 'input, select, textarea, a[href], button:not(.tsl-ntc__x)' ) ].find( ( x ) => x.getClientRects().length );
 					( first || this.box ).focus( { preventScroll: true } );
@@ -332,6 +388,7 @@
 			this.aim( false );
 			this.el.dispatchEvent( new CustomEvent( 'tsl-notice-out', { bubbles: true, detail: { layout: this.layout } } ) );
 			pushing.delete( this );
+			taller && taller.unobserve( this.box );
 			push();
 			this.el.style.removeProperty( '--pull' );
 			const end = () => {
@@ -358,6 +415,7 @@
 			if ( stopping === this ) {
 				stopping = null;
 			}
+			hold();
 		}
 
 		/**
@@ -501,16 +559,16 @@
 			if ( r.id ) {
 				document.addEventListener( 'click', ( e ) => {
 					const a = e.target.closest( 'a[href]' );
-					const mine = a && a.getAttribute( 'href' ) === '#' + r.id;
+					const mine = a && ( a.getAttribute( 'href' ) === '#' + r.id || ( a.hash === '#' + r.id && a.origin === location.origin && a.pathname === location.pathname && a.search === location.search ) ); // also with the whole address of this page before it
 					const part = r.on === 'click' && r.target && safeClosest( e.target, r.target );
 					if ( ( mine || part ) && ! this.el.contains( e.target ) ) {
 						e.preventDefault();
 						this.show( true );
 					}
 				} );
-				if ( window.location.hash === '#' + r.id ) {
-					this.show( true );
-				}
+				const asked = () => window.location.hash === '#' + r.id && this.show( true );
+				window.addEventListener( 'hashchange', asked );
+				asked();
 			}
 			if ( r.on === 'click' || ! inItsDays( r ) || ! inItsHours( r ) || ( r.who === 'in' && ! loggedIn() ) || ( r.who === 'out' && loggedIn() ) ) {
 				return;
@@ -523,7 +581,11 @@
 			if ( gone ) {
 				return;
 			}
-			const go = () => this.show();
+			const go = () => {
+				if ( ! this.been && ! away( r ) ) { // opened with a link before its moment came: closed, or signed up, it does not come again by itself
+					this.show();
+				}
+			};
 			if ( r.on === 'scroll' ) {
 				const check = () => {
 					const high = document.documentElement.scrollHeight - window.innerHeight;
@@ -573,6 +635,21 @@
 				setTimeout( go, ( r.delay || 0 ) * 1000 );
 			}
 		}
+	}
+
+	/** The video of a notice, from YouTube: only once the notice is there to be seen. */
+	function film( el ) {
+		const video = el.querySelector( '.tsl-ntc__video[data-video]' );
+		if ( ! video || video.firstChild ) {
+			return;
+		}
+		const frame = document.createElement( 'iframe' );
+		frame.src = video.getAttribute( 'data-video' );
+		frame.title = video.getAttribute( 'data-title' ) || words.video || 'Video';
+		frame.allow = 'accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen';
+		frame.loading = 'lazy';
+		frame.referrerPolicy = 'strict-origin-when-cross-origin'; // YouTube needs to know the site, even where the page sends no referrer
+		video.append( frame );
 	}
 
 	const loggedIn = () => document.body.classList.contains( 'logged-in' );
@@ -736,11 +813,12 @@
 	}
 	document.readyState === 'loading' ? document.addEventListener( 'DOMContentLoaded', begin ) : begin();
 
-	/* The block and the shortcode: <tsl-popups>, a notice in the text. Its countdown runs. */
+	/* The block and the shortcode: <tsl-popups>, a notice in the text. Its countdown runs, its video is there. */
 	if ( window.customElements && ! window.customElements.get( 'tsl-popups' ) ) {
 		window.customElements.define( 'tsl-popups', class extends HTMLElement {
 			connectedCallback() {
 				this.querySelectorAll( '.tsl-ntc__clock' ).forEach( clock );
+				this.querySelectorAll( '.tsl-ntc' ).forEach( film );
 			}
 		} );
 	}

@@ -22,6 +22,8 @@ final class Plugin extends Framework\Plugin {
 	private bool $hold = false;
 
 	/** Who makes the notices: chosen in the Settings of the panel. Administrators always can. */
+	private ?Site $site = null;
+
 	public function capability(): string {
 		return Settings::who();
 	}
@@ -285,7 +287,8 @@ final class Plugin extends Framework\Plugin {
 		add_action( 'init', array( Notice_Store::class, 'types' ), 1 );
 		add_filter( 'map_meta_cap', array( Notice_Store::class, 'caps' ), 10, 4 );
 		( new Editor( $this ) )->register();
-		( new Site( $this ) )->register();
+		$this->site = new Site( $this );
+		$this->site->register();
 		( new Visitors( $this ) )->register();
 		People::register();
 		Logo::register();
@@ -377,9 +380,10 @@ final class Plugin extends Framework\Plugin {
 
 	/** Placed in a page with the block or the shortcode: the notice as a card in the text, open. */
 	public function render_html( array $data, array $opts = array() ): string {
-		if ( empty( $data['title'] ) && empty( $data['text'] ) && empty( $data['button'] ) ) {
+		if ( ! array_filter( array_intersect_key( $data, array_flip( array( 'title', 'text', 'button', 'picture', 'video', 'form', 'code', 'signup', 'until' ) ) ) ) ) {
 			return current_user_can( $this->capability() ) ? '<p class="tsl-empty">' . esc_html__( 'This notice is not published yet. Open it in Taselo Popups and choose Publish. Visitors do not see this message.', 'taselo-popups' ) . '</p>' : '';
 		}
+		$this->site?->words(); // its form is sent from here too
 		return $this->notice( $data, (string) ( $opts['_collection'] ?? '' ), 'here' );
 	}
 

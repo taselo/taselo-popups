@@ -38,7 +38,7 @@ A notice can also be hidden on a screen: for example a popup on a computer and n
 
 **The message**
 
-* A heading, a few words, a picture or a YouTube video.
+* A heading, a few words, a picture or a YouTube video. A video is loaded from YouTube when the notice opens: see External services.
 * Two buttons, each to a page of yours.
 * A discount code that visitors copy with one tap.
 * An email sign-up: the address, the name if you want it, and a box to tick to agree. The addresses stay on your site.
@@ -72,7 +72,7 @@ Only one notice that stops the visitor (Popup, Side panel, Sheet, Corner, Door s
 * The panel tells you when a choice is not kind, such as long words in a bar, or two bars on the same side.
 * Escape closes; a popup keeps the focus inside it and gives it back; the buttons can be reached with the keyboard and read by screen readers.
 * With "less movement" set on the device, nothing moves by itself.
-* What a visitor closed is kept in their own browser only. Nobody is recognised, and nothing is sent to another site.
+* What a visitor closed is kept in their own browser only, and nobody is recognised.
 * The notices work with pages kept in a cache: days, logins and what was closed are checked in the browser.
 
 **Your look**
@@ -126,7 +126,7 @@ Nowhere but your own site. Download them as a CSV file from Sign-ups and import 
 
 = Do the numbers use cookies? =
 
-No. Each notice adds one to its own totals on your site when it is seen, clicked or closed. Nothing about the visitor is kept, and nothing is sent to another site.
+No. Each notice adds one to its own totals on your site when it is seen, clicked or closed. The totals hold nothing about the visitor, and they stay on your site.
 
 = Is there a limit to the notices? =
 

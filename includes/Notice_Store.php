@@ -221,9 +221,10 @@ final class Notice_Store extends Framework\Store {
 		$name  = $this->free_name( '' !== $name ? $name : __( 'Untitled', 'taselo-popups' ) );
 		$base  = sanitize_key( str_replace( ' ', '-', remove_accents( mb_strtolower( $name ) ) ) );
 		$base  = trim( substr( $base, 0, 60 ), '-_' );
-		$base  = rtrim( 'notice-' . $base, '-' ); // the address #notice-… opens it: not to be mistaken for a part of a page
+		$bare  = '' === $base; // a name with no Latin letters or digits: notice-1, notice-2
+		$base  = $bare ? 'notice' : 'notice-' . $base; // the address #notice-… opens it: not to be mistaken for a part of a page
 		$taken = $this->list() + $this->read( self::BURIED );
-		$id    = $base;
+		$id    = $bare ? 'notice-1' : $base;
 		for ( $i = 2; isset( $taken[ $id ] ); $i++ ) {
 			$id = $base . '-' . $i;
 		}
@@ -314,11 +315,11 @@ final class Notice_Store extends Framework\Store {
 	}
 
 	/** The notices on the site now, in the order of the list (the newest first): id => what the site shows. @return array<string, array<string, mixed>> */
-	public function on_site(): array {
+	public function on_site( bool $off = false ): array {
 		$out = array();
 		foreach ( array_keys( $this->list() ) as $id ) {
 			$data = $this->meta( (string) $id, self::LIVE );
-			if ( null !== $data && ! empty( $data['active'] ) ) {
+			if ( null !== $data && ( $off || ! empty( $data['active'] ) ) ) {
 				$out[ (string) $id ] = array_replace( (array) $this->plugin->get( 'defaults' ), $data );
 			}
 		}

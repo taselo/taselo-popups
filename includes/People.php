@@ -43,7 +43,11 @@ final class People {
 				'rewrite'         => false,
 				'query_var'       => false,
 				'capability_type' => 'post',
-				'capabilities'    => array( 'create_posts' => 'manage_options' ),
+				// Only administrators, by every door of WordPress (XML-RPC too): the addresses are personal data.
+				'capabilities'    => array_fill_keys(
+					array( 'edit_posts', 'edit_others_posts', 'edit_private_posts', 'edit_published_posts', 'publish_posts', 'read_private_posts', 'delete_posts', 'delete_private_posts', 'delete_published_posts', 'delete_others_posts', 'create_posts' ),
+					'manage_options'
+				),
 				'map_meta_cap'    => true,
 			)
 		);

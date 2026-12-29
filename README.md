@@ -57,4 +57,6 @@ Issues and pull requests are welcome. The plugin is made in a larger repository 
 
 ## License
 
+Copyright 2026 Taselo Ltd.
+
 GPLv2 or later. See [LICENSE](LICENSE).

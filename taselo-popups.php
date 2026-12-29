@@ -14,6 +14,7 @@
  * Domain Path:       /languages
  *
  * @package Taselo\Popups
+ * @copyright 2026 Taselo Ltd
  */
 
 defined( 'ABSPATH' ) || exit;

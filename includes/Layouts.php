@@ -2,7 +2,8 @@
 /**
  * The layouts: the shape a notice takes on a screen. Each has its folder, layouts/<key>/:
  *
- *   layout.php   its name, its group and what it is for
+ *   layout.php   its name, its group and what it is for; its guide in the panel (fill, guide). A layout that is a style
+ *                of another says so (of: its key; style: its name there): chosen under it, not in the list of layouts
  *   <key>.css    its rules, written on .tsl-here: the notice on the screen where this layout is chosen
  *
  * A notice has one layout for each screen (or none: not shown there), so the rules of each layout are
@@ -27,7 +28,7 @@ final class Layouts {
 	/*
 	 * What a layout is, in its layout.php besides its name: 'stops' (it stops the visitor: one of them at a time on a
 	 * page; bars do not), 'modal' (it takes the focus and keeps it inside until closed), 'push' ('top' or 'bottom': a
-	 * bar that moves the page instead of covering it), 'slim' (a line: short words read best). A layout of an add-on says the same of itself.
+	 * bar that moves the page instead of covering it), 'slim' (a line: short words read best), 'no_form' (it has no room for the email form). A layout of an add-on says the same of itself.
 	 */
 
 	/** @return string[] The layouts that stop the visitor. */
@@ -35,7 +36,7 @@ final class Layouts {
 		return array_keys( array_filter( self::all(), static fn( array $l ): bool => ! empty( $l['stops'] ) ) );
 	}
 
-	/** @return array{stops: string[], modal: string[], push: array<string, string>, slim: string[]} What the scripts need to know of them. */
+	/** @return array{stops: string[], modal: string[], push: array<string, string>, slim: string[], no_form: string[]} What the scripts need to know of them. */
 	public static function kinds(): array {
 		$all = self::all();
 		return array(
@@ -43,6 +44,7 @@ final class Layouts {
 			'modal' => array_keys( array_filter( $all, static fn( array $l ): bool => ! empty( $l['modal'] ) ) ),
 			'push'  => array_filter( array_map( static fn( array $l ): string => in_array( $l['push'] ?? '', array( 'top', 'bottom' ), true ) ? (string) $l['push'] : '', $all ) ),
 			'slim'  => array_keys( array_filter( $all, static fn( array $l ): bool => ! empty( $l['slim'] ) ) ),
+			'no_form' => array_keys( array_filter( $all, static fn( array $l ): bool => ! empty( $l['no_form'] ) ) ),
 		);
 	}
 
@@ -51,7 +53,7 @@ final class Layouts {
 		static $all = null;
 		if ( null === $all ) {
 			$all = array();
-			foreach ( array( 'popup', 'top', 'bottom', 'floating', 'corner', 'drawer', 'hint', 'sheet', 'ticker', 'door' ) as $key ) {
+			foreach ( array( 'popup', 'sheet', 'top', 'bottom', 'floating', 'ticker', 'corner', 'drawer', 'hint', 'door' ) as $key ) {
 				$all[ $key ] = (array) require __DIR__ . '/../layouts/' . $key . '/layout.php';
 				$all[ $key ]['css'] ??= __DIR__ . '/../layouts/' . $key . '/' . $key . '.css';
 			}

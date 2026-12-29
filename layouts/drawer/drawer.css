@@ -1,26 +1,40 @@
-/* As tall as the screen, it comes in from one side, and goes back out the same way. The page goes dark
-   behind it; a tap on the dark part closes it. The words stand in the middle, or from the top when they are many. */
+/* As tall as the screen, from one side: the picture fills its upper part, the heading touches it, and there is room
+   for a form. The page goes dark behind it. */
 .tsl-here { inset: 0; display: flex; justify-content: flex-end; }
 .tsl-here[data-side="start"] { justify-content: flex-start; }
-body.admin-bar .tsl-here { top: var(--tsl-wpbar, var(--wp-admin--admin-bar--height, 0px)); }
-.tsl-here .tsl-ntc__veil { display: block; position: absolute; inset: 0; background: rgba(10, 10, 10, 0.5); opacity: 0; pointer-events: auto; transition: opacity 0.35s ease; }
+.tsl-here .tsl-ntc__veil { display: block; position: absolute; inset: 0; background: rgba(10, 10, 10, 0.55); opacity: 0; pointer-events: auto; transition: opacity 0.45s ease; }
 .tsl-here[data-clear] .tsl-ntc__veil { background: transparent; }
 .tsl-here.is-in .tsl-ntc__veil { opacity: 1; }
-.tsl-here .tsl-ntc__box { width: min(var(--ntc-width, 420px), calc(100% - 44px)); height: 100%; max-height: none; overflow: auto; overscroll-behavior: contain; justify-content: safe center; padding: 64px 28px max(32px, env(safe-area-inset-bottom)); border-radius: 0; border-start-start-radius: var(--ntc-radius); border-end-start-radius: var(--ntc-radius); --ntc-shadow: -18px 0 48px -16px rgba(0, 0, 0, 0.45); transform: translateX(105%); transition: transform 0.5s var(--ntc-ease); }
+body.admin-bar .tsl-here { top: var(--tsl-wpbar, var(--wp-admin--admin-bar--height, 0px)); }
+.tsl-here .tsl-ntc__box { gap: 0; width: min(var(--ntc-width, 460px), calc(100% - 36px)); height: 100%; overflow: hidden auto; overscroll-behavior: contain; border-radius: 0; border-start-start-radius: var(--ntc-radius); border-end-start-radius: var(--ntc-radius); --ntc-shadow: -18px 0 48px -16px rgba(0, 0, 0, 0.45); transform: translateX(105%); transition: transform 0.65s var(--ntc-ease); }
 .tsl-here[data-side="start"] .tsl-ntc__box { border-radius: 0; border-start-end-radius: var(--ntc-radius); border-end-end-radius: var(--ntc-radius); --ntc-shadow: 18px 0 48px -16px rgba(0, 0, 0, 0.45); transform: translateX(-105%); }
 [dir="rtl"] .tsl-here .tsl-ntc__box { transform: translateX(-105%); }
 [dir="rtl"] .tsl-here[data-side="start"] .tsl-ntc__box { transform: translateX(105%); }
 .tsl-here.is-in .tsl-ntc__box, [dir="rtl"] .tsl-here.is-in .tsl-ntc__box { transform: none; }
-.tsl-here .tsl-ntc__title { font-size: 1.5em; }
-.tsl-here .tsl-ntc__pic { margin: 0 -28px; border-radius: 0; }
-.tsl-here .tsl-ntc__go .tsl-ntc__btn { flex: 1 1 100%; }
+.tsl-here .tsl-ntc__words { flex: none; gap: 14px; margin-top: auto; margin-bottom: auto; padding: 72px 34px max(34px, env(safe-area-inset-bottom)); container-type: inline-size; }
+.tsl-here .tsl-ntc__title { font-size: min(calc(clamp(2.9em, 12vw, 3.9em) * var(--ntc-fit, 1)), 100cqi / (0.62 * var(--ntc-word, 8))); line-height: 1; letter-spacing: -0.035em; }
+.tsl-here .tsl-ntc__text { font-size: 1.08em; }
+.tsl-here .tsl-ntc__clock b { font-size: 2em; }
+.tsl-here .tsl-ntc__go { flex-direction: column; align-items: stretch; gap: 4px; margin-top: 10px; }
+.tsl-here .tsl-ntc__go .tsl-ntc__btn { min-height: 54px; }
+.tsl-here .tsl-ntc__go .tsl-ntc__btn.is-second { align-self: center; min-height: 44px; }
+.tsl-here .tsl-ntc__pic { position: relative; flex: 1 0 200px; border-radius: 0; }
+.tsl-here .tsl-ntc__pic img { position: absolute; inset: 0; height: 100%; max-height: none; }
+.tsl-here:not([data-pic="none"]) .tsl-ntc__words { margin: -40px 0 0; padding-top: 0; }
+/* The words stand on the colour of the notice, which fades into the picture: they read on any photo, however long they are. */
+.tsl-here[data-pic]:not([data-pic="none"]) .tsl-ntc__words { position: relative; isolation: isolate; }
+.tsl-here[data-pic]:not([data-pic="none"]) .tsl-ntc__words::before { content: ""; position: absolute; z-index: -1; inset: -130px 0 0; background: linear-gradient(to top, var(--ntc-bg) calc(100% - 164px), color-mix(in srgb, var(--ntc-bg) 72%, transparent) calc(100% - 104px), transparent); pointer-events: none; }
+.tsl-here .tsl-ntc__video { flex: none; margin: 72px 28px 0; }
+.tsl-here .tsl-ntc__box:has(.tsl-ntc__video) .tsl-ntc__words { margin-block: 0; padding-top: 28px; }
+.tsl-here .tsl-ntc__x { top: 14px; inset-inline-end: 14px; width: 44px; height: 44px; }
+.tsl-here[data-pic]:not([data-pic="none"]) .tsl-ntc__x { --x: rgba(255, 255, 255, 0.92); --x-ink: #0a0a0a; opacity: 1; }
+@media (max-width: 600px) { .tsl-here .tsl-ntc__words { padding-inline: 26px; } .tsl-here .tsl-ntc__video { margin-inline: 20px; } }
 /* Lively, held to the edge: quick and springy, but never pulled off the edge, where a gap would show. */
 .tsl-here[data-motion="lively"] { --ntc-ease: cubic-bezier(0.12, 1, 0.24, 1); }
 
 /* Shape: straight or awning (Rounded is the usual one). Awning: scallops along the edge that faces the page. */
 .tsl-here[data-shape-side="straight"] .tsl-ntc__box { border-radius: 0; }
-.tsl-here[data-shape-side="awning"] .tsl-ntc__box { border-radius: 0; padding-inline-start: 40px; background: radial-gradient(circle at 100% 50%, var(--ntc-bg) 13.5px, transparent 14px) left top / 14px 28px repeat-y, linear-gradient(var(--ntc-bg), var(--ntc-bg)) right / calc(100% - 14px) 100% no-repeat; --ntc-shadow: none; }
-.tsl-here[data-shape-side="awning"][data-side="start"] .tsl-ntc__box { padding-inline: 28px 40px; background: radial-gradient(circle at 0 50%, var(--ntc-bg) 13.5px, transparent 14px) right top / 14px 28px repeat-y, linear-gradient(var(--ntc-bg), var(--ntc-bg)) left / calc(100% - 14px) 100% no-repeat; }
-[dir="rtl"] .tsl-here[data-shape-side="awning"] .tsl-ntc__box { background: radial-gradient(circle at 0 50%, var(--ntc-bg) 13.5px, transparent 14px) right top / 14px 28px repeat-y, linear-gradient(var(--ntc-bg), var(--ntc-bg)) left / calc(100% - 14px) 100% no-repeat; }
-[dir="rtl"] .tsl-here[data-shape-side="awning"][data-side="start"] .tsl-ntc__box { background: radial-gradient(circle at 100% 50%, var(--ntc-bg) 13.5px, transparent 14px) left top / 14px 28px repeat-y, linear-gradient(var(--ntc-bg), var(--ntc-bg)) right / calc(100% - 14px) 100% no-repeat; }
-.tsl-here:not([data-flat])[data-shape-side="awning"] .tsl-ntc__box { filter: drop-shadow(0 0 16px rgba(0, 0, 0, 0.3)); }
+.tsl-here[data-shape-side="awning"] .tsl-ntc__box { border-radius: 0; -webkit-mask: radial-gradient(circle at 100% 50%, #000 13.5px, transparent 14px) left top / 14px 28px repeat-y, linear-gradient(#000, #000) right / calc(100% - 12px) 100% no-repeat; mask: radial-gradient(circle at 100% 50%, #000 13.5px, transparent 14px) left top / 14px 28px repeat-y, linear-gradient(#000, #000) right / calc(100% - 12px) 100% no-repeat; --ntc-shadow: none; }
+.tsl-here[data-shape-side="awning"][data-side="start"] .tsl-ntc__box { -webkit-mask: radial-gradient(circle at 0 50%, #000 13.5px, transparent 14px) right top / 14px 28px repeat-y, linear-gradient(#000, #000) left / calc(100% - 12px) 100% no-repeat; mask: radial-gradient(circle at 0 50%, #000 13.5px, transparent 14px) right top / 14px 28px repeat-y, linear-gradient(#000, #000) left / calc(100% - 12px) 100% no-repeat; }
+[dir="rtl"] .tsl-here[data-shape-side="awning"] .tsl-ntc__box { -webkit-mask: radial-gradient(circle at 0 50%, #000 13.5px, transparent 14px) right top / 14px 28px repeat-y, linear-gradient(#000, #000) left / calc(100% - 12px) 100% no-repeat; mask: radial-gradient(circle at 0 50%, #000 13.5px, transparent 14px) right top / 14px 28px repeat-y, linear-gradient(#000, #000) left / calc(100% - 12px) 100% no-repeat; }
+[dir="rtl"] .tsl-here[data-shape-side="awning"][data-side="start"] .tsl-ntc__box { -webkit-mask: radial-gradient(circle at 100% 50%, #000 13.5px, transparent 14px) left top / 14px 28px repeat-y, linear-gradient(#000, #000) right / calc(100% - 12px) 100% no-repeat; mask: radial-gradient(circle at 100% 50%, #000 13.5px, transparent 14px) left top / 14px 28px repeat-y, linear-gradient(#000, #000) right / calc(100% - 12px) 100% no-repeat; }

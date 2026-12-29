@@ -19,8 +19,9 @@
 	const P = window.TaseloPanel( { D, root, key: 'taseloPopups', watch: ( fn ) => watchers.push( fn ), icons: {
 		mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
 		numbers: 'M5 20V11M12 20V5M19 20v-6',
+		part: 'M4 9V5h4M16 5h4v4M4 15v4h4M11 11l9 3.5-4 1.5-1.5 4z',
 	} } );
-	const { api, t, speak, clone, plain, h, icon, btn, iconBtn, store, toasts, toast, fail, ask, askText, closeActions, menuToggle, finder, wideBtn, backBtn, drawExpanded, height, railBtn, showRail, fold } = P;
+	const { pick, pickFirst, api, t, speak, clone, plain, h, icon, btn, iconBtn, store, toasts, toast, fail, ask, askSettings, askText, closeActions, menuToggle, finder, wideBtn, backBtn, drawExpanded, height, railBtn, showRail, fold } = P;
 	let uid = 0;
 
 	const params = new URLSearchParams( location.search );
@@ -34,18 +35,18 @@
 	const ALL = ( key ) => ( { layout: key, layout_tablet: key, layout_phone: key } );
 	const BIG = ALL( 'popup' ); // on a phone, opening at once, a popup comes up as a sheet by itself (Plugin::screens)
 	const STARTS = [
-		{ key: 'sale', name: t( 'Sale with a countdown' ), when: t( 'Popup, when the page opens' ), data: { ...BIG, title: t( 'Winter sale' ), text: t( 'Up to 40% off, this week only.' ), button: t( 'Shop the sale' ), until: inDays( 7 ), until_words: t( 'Ends in' ), on: 'load', delay: 3, again: 'day', bg: '#111827', accent: '#f43f5e', radius: 20 } },
-		{ key: 'welcome', name: t( 'Welcome code' ), when: t( 'Popup, after a few seconds' ), data: { ...BIG, title: t( '10% off your first order' ), text: t( 'Copy the code and use it at the checkout.' ), code: 'WELCOME10', code_words: t( 'Your code' ), on: 'load', delay: 6, again: 'week', bg: '#fef3c7', accent: '#92400e', radius: 24, buttons: 'soft' } },
-		{ key: 'signup', name: t( 'Email sign-up' ), when: t( 'Popup, halfway down the page' ), data: { ...BIG, title: t( 'Join our letter' ), text: t( 'News, offers and what is new in the shop. Once a month, no more.' ), signup: true, signup_button: t( 'Sign up' ), on: 'scroll', scroll: 50, again: 'week', bg: '#0f766e', accent: '#fde68a', radius: 18 } },
-		{ key: 'delivery', name: t( 'Free delivery' ), when: t( 'Bar at the top, always' ), data: { ...ALL( 'top' ), title: t( 'Free delivery' ), text: t( 'On every order over £50.' ), on: 'load', delay: 0, again: 'week', bg: '#14532d', accent: '#bbf7d0', buttons: 'soft' } },
-		{ key: 'open', name: t( 'Open now' ), when: t( 'Door sign, only in opening hours' ), data: { ...ALL( 'door' ), title: t( 'Open' ), text: t( 'Come in: we are open until 6 pm.' ), weekdays: '123456', hours_from: '09:00', hours_to: '18:00', on: 'load', delay: 1, again: 'sign', bg: '#fffbeb', accent: '#b45309' } },
-		{ key: 'closed', name: t( 'Closed for the holidays' ), when: t( 'Door sign, on the days you choose' ), data: { ...ALL( 'door' ), title: t( 'Closed' ), text: t( 'We are closed from 24 to 27 December. Orders leave again on the 28th.' ), on: 'load', delay: 1, again: 'sign', bg: '#ffffff', accent: '#0a0a0a' } },
-		{ key: 'order', name: t( 'Order by 2 pm' ), when: t( 'Bar at the foot, weekday mornings' ), data: { ...ALL( 'bottom' ), title: t( 'Order by 2 pm' ), text: t( 'and it leaves today.' ), weekdays: '12345', hours_from: '06:00', hours_to: '14:00', on: 'load', delay: 2, again: 'day', bg: '#1e3a8a', accent: '#fbbf24', buttons: 'soft' } },
-		{ key: 'new', name: t( 'New in' ), when: t( 'Corner card, after a few seconds' ), data: { ...ALL( 'corner' ), title: t( 'New in the shop' ), text: t( 'The spring collection has arrived.' ), button: t( 'Have a look' ), on: 'load', delay: 5, again: 'week', bg: '#ffffff', accent: '#0a0a0a', radius: 12, buttons: 'square' } },
-		{ key: 'event', name: t( 'Event' ), when: t( 'Popup, with the days to go' ), data: { ...BIG, title: t( 'Workshop on Saturday' ), text: t( 'Two hours, all materials included. Ten places.' ), button: t( 'Book a place' ), until: inDays( 14 ), until_words: t( 'Starts in' ), on: 'load', delay: 4, again: 'week', bg: '#3b0764', accent: '#f0abfc', radius: 22 } },
-		{ key: 'leave', name: t( 'Before you go' ), when: t( 'Popup, when the visitor is about to leave' ), data: { ...BIG, title: t( 'Before you go' ), text: t( 'Here is 5% off, for today only.' ), code: 'STAY5', code_words: t( 'Your code' ), on: 'leave', again: 'day', bg: '#0a0a0a', accent: '#facc15', radius: 16 } },
-		{ key: 'ticker', name: t( 'News in a line' ), when: t( 'Ticker at the top, always' ), data: { ...ALL( 'ticker' ), text: t( 'Gift cards are here · Free delivery over £50 · Open on Sunday from 10 to 4' ), on: 'load', delay: 0, again: 'day', bg: '#f59e0b', accent: '#0a0a0a', speed: 'normal' } },
-		{ key: 'help', name: t( 'Need a hand?' ), when: t( 'Floating, when the visitor stops' ), data: { ...ALL( 'floating' ), title: t( 'Need a hand?' ), text: t( 'Call or write to us: we answer within the day.' ), button: t( 'Contact us' ), on: 'idle', idle: 30, again: 'day', bg: '#2563eb', accent: '#ffffff' } },
+		{ key: 'sale', name: t( 'Sale with a countdown' ), when: t( 'Popup, when the page opens' ), data: { ...BIG, title: t( '40% off' ), text: t( 'The winter sale, on everything in the shop.' ), button: t( 'Shop the sale' ), until: inDays( 7 ), until_words: t( 'Ends in' ), on: 'load', delay: 3, again: 'day', bg: '#1f3cff', accent: '#ffffff' } },
+		{ key: 'welcome', name: t( 'Welcome code' ), when: t( 'Popup, after a few seconds' ), data: { ...BIG, title: t( '10% off' ), text: t( 'Sign up, and the code for your first order is yours.' ), signup: true, signup_button: t( 'Get the code' ), signup_tell: true, gift: 'code', code: 'WELCOME10', code_words: t( 'Your code' ), on: 'load', delay: 6, again: 'week', bg: '#ffd84d', accent: '#1a1408' } },
+		{ key: 'signup', name: t( 'Email sign-up' ), when: t( 'Side panel, halfway down the page' ), data: { ...ALL( 'drawer' ), title: t( 'Join our letter' ), text: t( 'News, offers and what is new in the shop. Once a month, no more.' ), signup: true, signup_button: t( 'Sign up' ), on: 'scroll', scroll: 50, again: 'week', bg: '#5c0b33', accent: '#ffb3d1' } },
+		{ key: 'delivery', name: t( 'Free delivery' ), when: t( 'Bar at the top, always' ), data: { ...ALL( 'top' ), title: t( 'Free delivery' ), text: t( 'On every order over £50.' ), on: 'load', delay: 0, again: 'week', bg: '#d8f24b', accent: '#16200a' } },
+		{ key: 'open', name: t( 'Open now' ), when: t( 'Door sign, only in opening hours' ), data: { ...ALL( 'door' ), title: t( 'Open (door sign)' ), text: t( 'Come in: we are open until 6 pm.' ), weekdays: '123456', hours_from: '09:00', hours_to: '18:00', on: 'load', delay: 1, again: 'sign', bg: '#0f4a38', ink: '#f7efdc', accent: '#f7efdc', radius: 20 } },
+		{ key: 'closed', name: t( 'Closed for the holidays' ), when: t( 'Door sign, on the days you choose' ), data: { ...ALL( 'door' ), title: t( 'Closed' ), text: t( 'We are closed from 24 to 27 December. Orders leave again on the 28th.' ), on: 'load', delay: 1, again: 'sign', bg: '#b3261e', ink: '#fff6e6', accent: '#fff6e6', radius: 20 } },
+		{ key: 'order', name: t( 'Order by 2 pm' ), when: t( 'Bar at the foot, weekday mornings' ), data: { ...ALL( 'bottom' ), title: t( 'Order by 2 pm' ), text: t( 'and it leaves today.' ), weekdays: '12345', hours_from: '06:00', hours_to: '14:00', on: 'load', delay: 2, again: 'day', bg: '#12351f', accent: '#ffd21f' } },
+		{ key: 'new', name: t( 'New in' ), when: t( 'Corner card, after a few seconds' ), data: { ...ALL( 'corner' ), title: t( 'Just in' ), text: t( 'The spring collection has arrived.' ), button: t( 'Have a look' ), on: 'load', delay: 5, again: 'week', bg: '#ff5a36', ink: '#1a0a05', accent: '#1a0a05' } },
+		{ key: 'event', name: t( 'Event' ), when: t( 'Popup, with the days to go' ), data: { ...BIG, title: t( 'Workshop on Saturday' ), text: t( 'Two hours, all materials included. Ten places.' ), button: t( 'Book a place' ), until: inDays( 14 ), until_words: t( 'Starts in' ), on: 'load', delay: 4, again: 'week', bg: '#3b1270', accent: '#ffc5f1' } },
+		{ key: 'leave', name: t( 'Before you go' ), when: t( 'Popup, when the visitor is about to leave' ), data: { ...BIG, title: t( 'Before you go' ), text: t( 'Here is 5% off your order.' ), code: 'STAY5', code_words: t( 'Your code' ), on: 'leave', again: 'day', bg: '#17130f', accent: '#ffd84d' } },
+		{ key: 'ticker', name: t( 'News in a line' ), when: t( 'Running words at the top, always' ), data: { ...ALL( 'ticker' ), text: t( 'Gift cards are here · Free delivery over £50 · Open on Sunday from 10 to 4' ), on: 'load', delay: 0, again: 'day', bg: '#ffc531', accent: '#e2401b', speed: 'normal' } },
+		{ key: 'help', name: t( 'Need a hand?' ), when: t( 'Floating, when the visitor stops' ), data: { ...ALL( 'floating' ), title: t( 'Need a hand?' ), text: t( 'We answer within the day.' ), button: t( 'Contact us' ), on: 'idle', idle: 30, again: 'day', bg: '#17130f', accent: '#ffffff' } },
 	];
 
 	/* Drawings of the layouts: a page, and the notice on it. */
@@ -69,10 +70,13 @@
 		box.innerHTML = '<svg viewBox="0 0 96 60" aria-hidden="true" focusable="false" style="fill:currentColor">' + ( ART[ key ] || own || ART.popup ) + '</svg>';
 		return box;
 	}
+	/** The background of a notice; one that follows the device is drawn as by day. */
+	const groundOf = ( v ) => ( v.scheme === 'device' ? '#ffffff' : v.bg || '#0a0a0a' );
+
 	/** A notice drawn small, in its colours: for the list of notices and the starts. */
 	function sceneOf( layout, look ) {
 		const box = h( 'span', { class: 'tsl-p-scene', 'aria-hidden': 'true' }, drawing( layout || 'popup' ) );
-		box.style.setProperty( '--c', ( look && look.bg ) || D.defaults.bg || '#0a0a0a' );
+		box.style.setProperty( '--c', groundOf( look || D.defaults ) );
 		return box;
 	}
 	/** White or black, whichever reads better on a colour: as the notice itself does. */
@@ -107,10 +111,17 @@
 			h( 'span', { class: 'tsl-p-ex__page' }, h( 'span' ), h( 'span' ), h( 'span' ) ),
 			h( 'span', { class: 'tsl-p-ex__box' }, ...parts.filter( Boolean ) )
 		);
-		box.style.cssText = '--bg:' + d.bg + ';--ink:' + ( d.ink || inkOn( d.bg ) ) + ';--ac:' + d.accent + ';--on:' + inkOn( d.accent ) + ';--r:' + Math.round( ( d.radius ?? 16 ) / 3 ) + 'px;--b:' + ( { square: '1px', soft: '3px' }[ d.buttons ] || '99px' );
+		box.style.cssText = '--bg:' + d.bg + ';--ink:' + ( d.ink || inkOn( d.bg ) ) + ';--ac:' + d.accent + ';--on:' + inkOn( d.accent ) + ';--r:' + Math.round( ( d.radius ?? 24 ) / 3 ) + 'px;--k:' + ( String( d.title || '' ).length > 12 ? 0.7 : 1 ) + ';--b:' + ( { square: '1px', soft: '3px' }[ d.buttons ] || '99px' );
 		return box;
 	}
 	const layoutName = ( key ) => ( D.layouts.find( ( l ) => l.key === key ) || {} ).label || t( 'Not shown' );
+
+	/** The name a layout has in the list of layouts: a style goes by the name of its layout. */
+	const familyName = ( key ) => {
+		const own = D.layouts.find( ( l ) => l.key === key ) || D.layouts[ 0 ];
+		const head = D.layouts.find( ( l ) => l.key === own.of ) || own;
+		return head.group || head.label;
+	};
 
 	/* The page of the notices ------------------------------------------------------------------ */
 	function startHome() {
@@ -127,29 +138,32 @@
 		const home = h( 'main', { class: 'tsl-s-home' }, find, inner );
 
 		let busy = false;
-		async function make( path, data ) {
+		async function make( path, data, how ) {
 			if ( busy ) {
 				return;
 			}
 			busy = true;
 			try {
 				const r = await api( { path: D.path + path, method: 'POST', data } );
-				location.href = addressOf( r.id ) + '&made=1';
+				location.href = addressOf( r.id ) + '&made=' + ( how || 1 );
+				return true;
 			} catch ( e ) {
 				busy = false;
 				fail( e );
 			}
 		}
-		function add() {
-			const start = ( cover, name, fn, when ) => h( 'button', { type: 'button', class: 'tsl-t-start', onclick: fn }, cover, h( 'span', { class: 'tsl-t-start__words' }, h( 'b', { text: name } ), when ? h( 'small', { text: when } ) : null ) );
-			const box = ask( t( 'New notice' ), [
-				h( 'p', { class: 'tsl-s-help', text: t( 'Start empty, or from an example to change.' ) } ),
-				h( 'div', { class: 'tsl-t-starts' },
-					start( h( 'span', { class: 'tsl-t-start__icon' }, icon( 'plus' ) ), t( 'Empty notice' ), () => make( '/create', { name: t( 'New notice' ), data: {} } ) ),
-					STARTS.map( ( s ) => start( exampleOf( s.data ), s.name, () => make( '/create', { name: s.name, data: s.data } ), s.when ) )
-				),
-			] );
-			box.querySelector( '.tsl-t-start' ).focus();
+		function add( e ) {
+			pick( {
+				title: t( 'What would you like to say?' ),
+				help: t( 'Pick the closest example: words, picture and colours are yours to change.' ),
+				groups: [ [ '', STARTS.map( ( s ) => ( { cover: exampleOf( s.data ), name: s.name, more: s.when, run: () => make( '/create', { name: s.name, data: s.data }, 'example' ) } ) ) ] ],
+				or: t( 'Other ways to start' ),
+				others: [
+					{ name: t( 'Empty notice' ), icon: 'plus', run: () => make( '/create', { name: t( 'New notice' ), data: {} } ) },
+					D.import.length ? { name: t( 'Copy your popups' ), icon: 'copy', leaves: true, run: askImport, more: t( 'From %s', D.import.map( ( s ) => s.label ).join( ', ' ) ) } : null,
+					{ name: t( 'From a file' ), icon: 'import', leaves: true, run: importFile, more: t( 'Notices exported from another site' ) },
+				],
+			}, e );
 		}
 		const took = ( r ) => {
 			notices = r.notices;
@@ -165,6 +179,139 @@
 				fail( e );
 			}
 		};
+		/* Notices from elsewhere, and to elsewhere ------------------------------------------------- */
+		/** A list with a tick for each, and one for them all. rows: [ value, name, about, ticked, note why not ] */
+		function ticks( rows ) {
+			const boxes = rows.map( ( [ value, , , on, off ] ) => [ value, h( 'input', { type: 'checkbox', checked: on && ! off, disabled: !! off, onchange: () => count() } ) ] );
+			const free = boxes.filter( ( x ) => ! x[ 1 ].disabled );
+			const said = h( 'span', { class: 'tsl-s-help', 'aria-live': 'polite' } );
+			const every = h( 'input', { type: 'checkbox', disabled: ! free.length, onchange: () => {
+				free.forEach( ( x ) => ( x[ 1 ].checked = every.checked ) );
+				count();
+			} } );
+			const chosen = () => free.filter( ( x ) => x[ 1 ].checked ).map( ( x ) => x[ 0 ] );
+			function count() {
+				const n = chosen().length;
+				every.checked = n > 0 && n === free.length;
+				every.indeterminate = n > 0 && n < free.length;
+				said.textContent = t( '%d selected', n );
+			}
+			count();
+			return { chosen, nodes: [
+				rows.length > 1 ? h( 'div', { class: 'tsl-s-ticks__all' }, h( 'label', {}, every, h( 'b', { text: t( 'Select all' ) } ) ), said ) : null,
+				h( 'ul', { class: 'tsl-s-ticks' }, rows.map( ( [ , name, about, , off ], n ) => h( 'li', {}, h( 'label', {}, boxes[ n ][ 1 ], h( 'span', {}, h( 'b', { text: name } ), h( 'small', { text: off || about } ) ) ) ) ) ),
+			].filter( Boolean ) };
+		}
+		/** One after the other, with how far it is and a way to stop; then what came, and what could not. */
+		async function bring( title, list, one, after ) {
+			let stopped = false;
+			const made = [];
+			const card = P.job( title, { stop: () => ( stopped = true ) } );
+			const leaving = ( e ) => e.preventDefault(); // leaving the page asks first
+			window.addEventListener( 'beforeunload', leaving );
+			for ( const [ n, x ] of list.entries() ) {
+				if ( stopped ) {
+					break;
+				}
+				card.say( title, t( '%1$d of %2$d', n + 1, list.length ) + ' · ' + x.name, n / list.length );
+				try {
+					made.push( await one( x ) );
+				} catch ( e ) {
+					const said = P.failText( e );
+					made.push( { id: '', name: x.name, left: [ /</.test( said ) ? t( 'It did not work. Try again.' ) : said ] } ); // the others go on
+				}
+			}
+			window.removeEventListener( 'beforeunload', leaving );
+			card.end();
+			await send( '/all', {} );
+			const came = made.filter( ( x ) => x.id );
+			ask( came.length ? t( 'Notices copied: %d', came.length ) : t( 'Nothing was copied' ), [
+				came.length ? h( 'p', { class: 'tsl-s-help', text: t( 'They are drafts: open each one, look at it, then choose Publish.' ) + ( after ? ' ' + after : '' ) } ) : null,
+				h( 'ul', { class: 'tsl-t-list tsl-p-came' }, made.map( ( x ) => h( 'li', {},
+					h( 'div', {}, h( 'b', { text: x.name } ), x.left.length ? h( 'ul', { 'aria-label': t( 'To check' ) }, x.left.map( ( text ) => h( 'li', { text } ) ) ) : null ),
+					x.id ? h( 'a', { class: 'tsl-s-btn', href: addressOf( x.id ), 'aria-label': t( 'Open %s', x.name ), text: t( 'Open' ) } ) : null
+				) ) ),
+			].filter( Boolean ) );
+		}
+		/** The popups of another plugin, copied here. */
+		async function askImport() {
+			const wait = P.job( t( 'Loading…' ), { delay: 300 } );
+			let sources;
+			try {
+				( { sources } = await api( { path: D.path + '/import', method: 'POST', data: {} } ) );
+			} catch ( e ) {
+				fail( e );
+				return;
+			} finally {
+				wait.end();
+			}
+			if ( ! sources.length ) {
+				return;
+			}
+			const lists = sources.map( ( s ) => [ s, ticks( s.popups.map( ( x ) => [ x, x.name, x.done ? t( 'Already copied' ) : x.on ? t( 'On' ) : t( 'Off' ), x.on && ! x.done, x.note ] ) ) ] );
+			ask( t( 'Copy your popups' ), [
+				h( 'p', { class: 'tsl-s-help', text: t( 'Words, picture, buttons, colours and rules become a notice here. The originals are not touched.' ) } ),
+				...lists.flatMap( ( [ s, l ] ) => [ sources.length > 1 ? h( 'h3', { class: 'tsl-p-from', text: s.label } ) : null, ...l.nodes ] ).filter( Boolean ),
+			], async () => {
+				const all = lists.flatMap( ( [ s, l ] ) => l.chosen().map( ( x ) => ( { ...x, from: s.key } ) ) );
+				if ( all.length ) {
+					await bring( t( 'Copying…' ), all, ( x ) => api( { path: D.path + '/import', method: 'POST', data: { from: x.from, id: x.id } } ), t( 'Turn off the original then, so nobody sees both.' ) );
+				}
+			}, t( 'Copy' ) );
+		}
+		/** A file with the notices chosen, saved by the browser. */
+		function askExport( g ) {
+			const list = ticks( notices.map( ( x ) => [ x.id, x.name, x.title || '', x.id === g.id ] ) );
+			ask( t( 'Export' ), [
+				h( 'p', { class: 'tsl-s-help', text: t( 'A file to open on another site with Taselo Popups: New notice, From a file. Numbers and sign-ups stay here.' ) } ),
+				...list.nodes,
+			], async () => {
+				if ( ! list.chosen().length ) {
+					return;
+				}
+				try {
+					const file = await api( { path: D.path + '/export', method: 'POST', data: { ids: list.chosen() } } );
+					const a = h( 'a', { href: URL.createObjectURL( new Blob( [ JSON.stringify( file ) ], { type: 'application/json' } ) ), download: 'taselo-popups-' + new Date().toISOString().slice( 0, 10 ) + '.json', hidden: true } );
+					document.body.append( a );
+					a.click();
+					a.remove();
+					setTimeout( () => URL.revokeObjectURL( a.href ), 10000 );
+					toast( t( 'Exported: %d.', file.notices.length ) );
+				} catch ( e ) {
+					fail( e );
+				}
+			}, t( 'Export' ) );
+		}
+		/** A file made on another site: what it holds, then the notices here. */
+		function importFile() {
+			const input = h( 'input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => {
+				const chosen = input.files[ 0 ];
+				input.remove();
+				if ( ! chosen ) {
+					return;
+				}
+				let file = null;
+				try {
+					file = JSON.parse( await chosen.text() );
+				} catch ( e ) {}
+				const own = file && file.format === 'taselo-popups' && Array.isArray( file.notices ) ? file.notices.filter( ( x ) => x && x.data ) : [];
+				if ( ! own.length ) {
+					toast( t( 'This is not a file of Taselo Popups. Export it again from the other site.' ) );
+					return;
+				}
+				if ( file.version > 1 ) {
+					toast( t( 'This file was made by a newer Taselo Popups. Update the plugin here first.' ) );
+					return;
+				}
+				const list = ticks( own.map( ( x ) => [ x, String( x.name || '' ), String( x.data.title || '' ), true ] ) );
+				ask( t( 'Notices from a file' ), [
+					h( 'p', { class: 'tsl-s-help', text: t( 'The pictures are copied here too: the other site must be online.' ) } ),
+					...list.nodes,
+				], () => list.chosen().length && bring( t( 'Copying…' ), list.chosen(), ( notice ) => api( { path: D.path + '/transfer', method: 'POST', data: { notice } } ) ), t( 'Import' ) );
+			} } );
+			document.body.append( input );
+			input.click();
+		}
 		async function toTrash( g ) {
 			if ( g.pages.length && ! await window.TaseloAsk( { title: t( 'Move %s to the trash?', g.name ), text: t( 'These pages will show nothing in its place: %s.', g.pages.map( ( x ) => x.title ).join( ', ' ) ), yes: t( 'Move to the trash' ), no: t( 'Cancel' ), danger: true } ) ) {
 				return;
@@ -174,55 +321,33 @@
 			}
 		}
 		/** The settings of the whole site: who makes the notices, and what deleting the plugin does. */
-		function askSettings() {
+		function openSettings() {
 			const now = D.settings;
-			const radios = ( name, list, on ) => list.map( ( [ value, label, more ] ) => h( 'label', { class: 'tsl-s-choice' }, h( 'input', { type: 'radio', name, value, checked: on === value } ), h( 'span', {}, h( 'b', { text: label } ), h( 'small', { text: more } ) ) ) );
-			const id = 'tsl-s-set-' + ++uid;
-			const who = h( 'fieldset', { class: 'tsl-s-field tsl-s-set' },
-				h( 'legend', { class: 'tsl-s-label', text: t( 'Who can make notices' ) } ),
-				...radios( id + 'w', [
-					[ 'manage_options', t( 'Administrators' ), t( 'Only who looks after the site.' ) ],
-					[ 'edit_pages', t( 'Editors and administrators' ), t( 'Who can change every page of the site.' ) ],
-					[ 'publish_posts', t( 'Authors too' ), t( 'Who writes and publishes posts. They see and change every notice.' ) ],
-				], now.who )
-			);
-			const warn = h( 'p', { class: 'tsl-s-help tsl-s-warn', hidden: ! now.leave, text: t( 'Deleting the plugin will also delete all the notices (now %d), with their drafts, styles and trash, and the email addresses of Sign-ups, for good. The pictures of your media library stay.', now.notices ) } );
-			const leave = h( 'fieldset', { class: 'tsl-s-field tsl-s-set', onchange: ( e ) => ( warn.hidden = e.target.value !== '1' ) },
-				h( 'legend', { class: 'tsl-s-label', text: t( 'If Taselo Popups is deleted' ) } ),
-				...radios( id + 'l', [
-					[ '0', t( 'Keep the notices' ), t( 'They come back if you install it again.' ) ],
-					[ '1', t( 'Delete them too' ), t( 'For good, with their drafts, styles, trash and sign-ups.' ) ],
-				], now.leave ? '1' : '0' ),
-				warn
-			);
-			const colours = window.TaseloColours ? window.TaseloColours( now.colours || {}, t ) : null; // the colours of the site, for every Taselo plugin
-			ask( t( 'Settings' ), [ who, colours ? colours.node : null, leave ].filter( Boolean ), async () => {
-				try {
-					const next = { who: who.querySelector( 'input:checked' ).value, leave: leave.querySelector( 'input:checked' ).value === '1' };
-					const c = colours && colours.read();
-					if ( c ) {
-						next.colours = c;
-					}
+			askSettings( {
+				now,
+				who: { title: t( 'Who can make notices' ), authors: t( 'Authors can see and change every notice.' ) },
+				leave: { title: t( 'If Taselo Popups is deleted' ), keep: t( 'Keep the notices' ), gone: t( 'For good, with their drafts, styles, trash and sign-ups.' ), warn: t( 'Deleting the plugin will also delete all the notices (now %d), with their drafts, styles and trash, and the email addresses of Sign-ups, for good. The pictures of your media library stay.', now.notices ) },
+				save: async ( next ) => {
 					D.settings = await api( { path: D.path + '/settings', method: 'POST', data: next } );
 					D.yours = D.settings.yours || null;
-					toast( t( 'Saved' ) );
-				} catch ( e ) {
-					toast( t( 'It did not work. Try again.' ) );
-				}
+				},
 			} );
-			who.querySelector( 'input:checked' ).focus();
 		}
 		function askTrash() {
 			const list = h( 'ul', { class: 'tsl-t-list' } );
+			// The button that was pressed goes away with its row: the focus stays in the window.
+			const next = () => ( list.querySelector( 'button' ) || list.closest( 'dialog' ).querySelector( 'button' ) ).focus();
 			const fill = () => list.replaceChildren( ...( trashed.length ? trashed.map( ( g ) => h( 'li', {}, h( 'b', { text: g.name } ),
 				btn( t( 'Restore' ), { onclick: async () => {
 					await send( '/trash', { id: g.id, action: 'restore' } );
 					fill();
+					next();
 				} } ),
 				btn( t( 'Delete for good' ), { class: 'tsl-s-btn tsl-s-danger', onclick: async () => {
 					if ( await window.TaseloAsk( { title: t( 'Delete %s for good?', g.name ), text: t( 'It cannot be brought back.' ), yes: t( 'Delete for good' ), no: t( 'Cancel' ), danger: true } ) ) {
 						await send( '/trash', { id: g.id, action: 'delete' } );
 						fill();
+						next();
 					}
 				} } ) ) ) : [ h( 'li', { text: t( 'The trash is empty.' ) } ) ] ) );
 			fill();
@@ -246,8 +371,10 @@
 				count.textContent = all === 1 ? t( 'One address.' ) : t( '%d addresses.', all );
 				download.href = csv;
 				download.hidden = ! all;
+				count.hidden = ! all; // the list says it by itself
+				search.hidden = ! all && ! search.value;
 				list.replaceChildren( ...( people.length ? people.map( ( x ) => h( 'li', {},
-					h( 'span', { class: 'tsl-p-person' }, h( 'b', { text: x.email } ), h( 'small', { text: [ x.name, x.date, x.notice ].filter( Boolean ).join( ' · ' ) } ) ),
+					h( 'span', { class: 'tsl-p-person' }, h( 'b', { text: x.email } ), h( 'small', { text: [ x.name, x.date, x.notice, x.note ].filter( Boolean ).join( ' · ' ) } ) ),
 					iconBtn( t( 'Delete %s', x.email ), 'trash', { class: 'tsl-s-icon tsl-s-icon--sm', onclick: async () => {
 						if ( await window.TaseloAsk( { title: t( 'Delete %s?', x.email ), text: t( 'It cannot be brought back.' ), yes: t( 'Delete' ), no: t( 'Cancel' ), danger: true } ) ) {
 							load( [ x.id ] );
@@ -270,7 +397,7 @@
 				}
 			}
 			ask( t( 'Sign-ups' ), [
-				h( 'p', { class: 'tsl-s-help', text: t( 'The addresses given in your notices, with the box ticked. They stay on your site: download them for your mailing service. WordPress\'s privacy tools (Tools › Export and Erase Personal Data) find them too.' ) } ),
+				h( 'p', { class: 'tsl-s-help', text: t( 'The addresses given in your notices. They stay on your site: download them for your mailing service.' ) } ),
 				h( 'div', { class: 'tsl-s-row' }, search, download ),
 				count,
 				list,
@@ -278,24 +405,96 @@
 			await load();
 			search.focus();
 		}
+		/* Their order: the first of two due at once is the one that shows ------------------------------ */
+		async function arrange( list, moved ) {
+			notices = list;
+			draw();
+			const r = await send( '/order', { ids: list.map( ( n ) => n.id ) } );
+			if ( ! r ) {
+				await send( '/all', {} ); // not kept: the order there is
+				return;
+			}
+			const at = notices.findIndex( ( n ) => n.id === moved.id );
+			speak( t( '%1$s is now number %2$d of %3$d.', moved.name, at + 1, notices.length ) );
+			const button = inner.querySelector( '[data-notice="' + moved.id + '"] .tsl-s-menu__more' );
+			if ( button ) {
+				button.focus( { preventScroll: true } );
+			}
+		}
+		function move( g, by ) {
+			const list = [ ...notices ];
+			const at = list.indexOf( g );
+			list.splice( at + by, 0, ...list.splice( at, 1 ) );
+			arrange( list, g );
+		}
+		/** The cards of the list, taken with the mouse to another place. */
+		function sortable( ul ) {
+			let taken = null;
+			ul.addEventListener( 'dragstart', ( e ) => {
+				taken = e.target.closest( '.tsl-s-tile' );
+				if ( ! taken ) {
+					return;
+				}
+				closeActions();
+				e.dataTransfer.effectAllowed = 'move';
+				e.dataTransfer.setData( 'text/plain', '' );
+				requestAnimationFrame( () => taken && taken.classList.add( 'is-dragged' ) );
+			} );
+			ul.addEventListener( 'dragover', ( e ) => {
+				const over = taken && e.target.closest( '.tsl-s-tile' );
+				if ( ! taken ) {
+					return;
+				}
+				e.preventDefault();
+				if ( ! over || over === taken ) {
+					return;
+				}
+				const r = over.getBoundingClientRect();
+				const rows = r.width > ul.clientWidth / 2;
+				const after = rows ? e.clientY > r.top + r.height / 2 : ( e.clientX > r.left + r.width / 2 ) !== ( getComputedStyle( ul ).direction === 'rtl' );
+				const next = after ? over.nextSibling : over;
+				if ( next !== taken && next !== taken.nextSibling ) {
+					ul.insertBefore( taken, next );
+				}
+			} );
+			ul.addEventListener( 'drop', ( e ) => taken && e.preventDefault() );
+			ul.addEventListener( 'dragend', () => {
+				if ( ! taken ) {
+					return;
+				}
+				const id = taken.getAttribute( 'data-notice' );
+				taken.classList.remove( 'is-dragged' );
+				taken = null;
+				const list = [ ...ul.children ].map( ( li ) => notices.find( ( n ) => n.id === li.getAttribute( 'data-notice' ) ) ).filter( Boolean );
+				if ( list.some( ( n, i ) => n !== notices[ i ] ) ) {
+					arrange( list, list.find( ( n ) => n.id === id ) );
+				}
+			} );
+			return ul;
+		}
 		/** Seen, clicked, closed: what visitors did with a notice. */
-		const numbersOf = ( n ) => n && n.seen ? [ t( '%d seen', n.seen ), n.clicked ? t( '%d clicked', n.clicked ) : '', n.joined ? t( '%d signed up', n.joined ) : '' ].filter( Boolean ).join( ' · ' ) : '';
+		const numbersOf = ( n ) => n && n.seen ? [ t( '%d seen', n.seen ), n.clicked ? t( '%d clicked', n.clicked ) : '', n.joined ? t( '%d signed up', n.joined ) : '' ].filter( Boolean ) : [];
+		/** Facts one after the other, a dot between them: a new line starts with a whole fact, and no dot. */
+		const dotted = ( facts ) => h( 'span', { class: 'tsl-p-dotted' }, facts.filter( Boolean ).map( ( text ) => h( 'span', {}, h( 'i', { 'aria-hidden': 'true', text: '·' } ), text + ' ' ) ) );
 		function tile( g ) {
 			const [ computer, tablet, phone ] = g.layouts || [];
-			const shapes = [ ...new Set( [ computer, tablet, phone ].filter( ( x ) => x && x !== 'none' ) ) ].map( layoutName ).join( ', ' );
+			const shapes = [ ...new Set( [ computer, tablet, phone ].filter( ( x ) => x && x !== 'none' ).map( familyName ) ) ].join( ', ' );
 			const state = ! g.live ? t( 'Not published yet' ) : ! g.active ? t( 'Off' ) : g.draft ? t( 'Changes not published' ) : t( 'On the site' );
-			const li = h( 'li', { class: 'tsl-s-tile' } );
+			const li = h( 'li', { class: 'tsl-s-tile', 'data-notice': g.id, draggable: notices.length > 1 && ! looking.trim() ? 'true' : null } );
 			const more = iconBtn( t( 'Actions for %s', g.name ), 'more', { class: 'tsl-s-icon tsl-s-icon--sm tsl-s-menu__more', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => menuToggle( li, home, more, g.name, [
 				[ t( 'Open' ), 'open', () => ( location.href = addressOf( g.id ) ) ],
 				[ t( 'Rename' ), 'pencil', () => askText( t( 'Rename' ), g.name, 60, ( name ) => send( '/rename', { id: g.id, name } ) ) ],
 				[ t( 'Duplicate' ), 'copy', () => make( '/copy', { id: g.id } ) ],
+				[ t( 'Export' ), 'export', () => askExport( g ) ],
+				notices.indexOf( g ) > 0 && [ t( 'Move earlier' ), 'up', () => move( g, -1 ) ],
+				notices.indexOf( g ) < notices.length - 1 && [ t( 'Move later' ), 'down', () => move( g, 1 ) ],
 				[ t( 'Move to the trash' ), 'trash', () => toTrash( g ), 'is-danger' ],
-			] ) } );
+			].filter( Boolean ) ) } );
 			li.append( h( 'a', { href: addressOf( g.id ), draggable: 'false' },
 				// The same drawing as in Taselo Hub: the notice on a page, in its layout, colours and heading.
 				h( 'span', { class: 'tsl-s-tile__cover' }, g.src ? h( 'img', { class: 'tsl-p-cover', src: g.src, alt: '', loading: 'lazy', decoding: 'async' } ) : sceneOf( computer && computer !== 'none' ? computer : phone, g.look ) ),
-				h( 'b', { text: g.name } ), h( 'small', { text: [ state, shapes ].filter( Boolean ).join( ' · ' ) } ),
-				numbersOf( g.numbers ) ? h( 'small', { class: 'tsl-p-numbers' }, icon( 'numbers' ), h( 'span', { text: numbersOf( g.numbers ) } ) ) : null,
+				h( 'b', { text: g.name } ), h( 'small', { class: 'tsl-p-facts-line' }, dotted( [ state, shapes ] ) ),
+				numbersOf( g.numbers ).length ? h( 'small', { class: 'tsl-p-numbers' }, icon( 'numbers' ), h( 'span', { class: 'tsl-p-facts-line' }, dotted( numbersOf( g.numbers ) ) ) ) : null,
 				g.pages.length ? h( 'small', { class: 'tsl-s-tile__pages', title: g.pages.map( ( x ) => x.title ).join( ', ' ) }, icon( 'use' ), h( 'span', { text: t( 'On: %s', g.pages[ 0 ].title ) } ), g.pages.length > 1 ? h( 'span', { class: 'tsl-s-tile__more', text: t( '+%d more', g.pages.length - 1 ) } ) : null ) : null
 			), more );
 			return li;
@@ -307,7 +506,7 @@
 			actions.prepend( ...[
 				trashed.length ? btn( String( trashed.length ), { 'data-home': '1', class: 'tsl-s-btn tsl-s-btn--quiet', 'aria-label': t( 'Trash' ) + ' (' + trashed.length + ')', title: t( 'Trash' ), onclick: askTrash }, 'trash' ) : '',
 				D.signups ? btn( t( 'Sign-ups' ) + ( D.signups.count ? ' ' + D.signups.count : '' ), { 'data-home': '1', class: 'tsl-s-btn tsl-s-btn--quiet', onclick: askSignups }, 'mail' ) : '',
-				D.settings ? iconBtn( t( 'Settings' ), 'gear', { 'data-home': '1', class: 'tsl-s-icon tsl-s-icon--bar', onclick: askSettings } ) : '',
+				D.settings ? iconBtn( t( 'Settings' ), 'gear', { 'data-home': '1', class: 'tsl-s-icon tsl-s-icon--bar', onclick: openSettings } ) : '',
 				btn( t( 'New notice' ), { 'data-home': '1', class: 'tsl-s-btn tsl-s-btn--main', onclick: add }, 'plus' ),
 			].filter( Boolean ) );
 			const words = plain( looking ).split( /\s+/ ).filter( Boolean );
@@ -317,8 +516,8 @@
 			} );
 			inner.replaceChildren( ...[
 				words.length ? null : P.askCard( D.ask ),
-				list.length ? h( 'ul', { class: 'tsl-s-tiles is-l' }, list.map( tile ) ) : h( 'div', { class: 'tsl-s-empty' }, h( 'h2', { text: words.length ? t( 'No notice has these words.' ) : t( 'No notices yet' ) } ), words.length ? null : h( 'p', { text: t( 'Sales, closing days, free delivery: a notice with the right shape for each screen, that people don’t mind.' ) } ), words.length ? null : btn( t( 'New notice' ), { class: 'tsl-s-btn tsl-s-btn--main', onclick: add }, 'plus' ) ),
-				list.length > 1 ? h( 'p', { class: 'tsl-s-help tsl-p-order', text: t( 'When two notices that stop the visitor are due at once, the one higher in this list shows; the other waits for the next page.' ) } ) : null,
+				list.length ? sortable( h( 'ul', { class: 'tsl-s-tiles is-l is-rows' }, list.map( tile ) ) ) : h( 'div', { class: 'tsl-s-empty' }, h( 'h2', { text: words.length ? t( 'No notice has these words.' ) : t( 'No notices yet' ) } ), words.length ? null : h( 'p', { text: t( 'Sales, closing days, free delivery: a notice with the right shape for each screen, that people don’t mind.' ) } ), words.length ? null : btn( t( 'New notice' ), { class: 'tsl-s-btn tsl-s-btn--main', onclick: add }, 'plus' ) ),
+				list.length > 1 ? h( 'p', { class: 'tsl-s-help tsl-p-order', text: t( 'When two are due at once, the first in this list shows. Drag a notice to move it.' ) } ) : null,
 				words.length || ! list.length ? null : P.askLine( D.ask ),
 			].filter( Boolean ) );
 		}
@@ -331,7 +530,7 @@
 			params.delete( 'settings' );
 			history.replaceState( null, '', location.pathname + '?' + params );
 			if ( D.settings ) {
-				askSettings();
+				openSettings();
 			}
 		}
 		if ( params.has( 'signups' ) && D.signups ) {
@@ -344,6 +543,19 @@
 			history.replaceState( null, '', location.pathname + '?' + params );
 			add();
 		}
+		// The address of one that is not in the list any more: where it is, or that it is gone.
+		if ( D.lost ) {
+			params.delete( 'collection' );
+			history.replaceState( null, '', location.pathname + '?' + params );
+			const kept = trashed.find( ( x ) => x.id === D.lost );
+			if ( kept ) {
+				askTrash();
+				toast( t( '%s is in the trash.', kept.name ) );
+			} else {
+				toast( t( 'This notice has been deleted.' ) );
+			}
+		}
+		pickFirst( ! notices.length && ! trashed.length, add );
 	}
 	if ( D.home ) {
 		startHome();
@@ -351,6 +563,7 @@
 	}
 
 	/* State ---------------------------------------------------------------------------- */
+	D.data.parts = Object.assign( {}, D.data.parts ); // none comes from PHP as a list
 	const S = { name: D.name, data: D.data, styles: D.styles, tab: 'message', device: 'computer' };
 	const options = Object.fromEntries( D.options.map( ( c ) => [ c.key, c ] ) );
 	let watchers = [];
@@ -389,6 +602,7 @@
 			now = from.pop();
 			lastKey = '';
 			Object.assign( S, JSON.parse( now ) );
+			S.lent = null; // what a layout had set is of the time left behind
 			after( true );
 		}
 	}
@@ -509,6 +723,10 @@
 	let fresh = true; // the next one arrives again
 	let previewTimer = 0;
 	let request = 0;
+	let framed = String( S.data.form || '' ); // the form the page of the preview was opened with
+	let seen = {}; // what the page of the preview says: which chosen parts it has, whether the form shows
+	/** The notice to the page, with what it needs to know of it. */
+	const postNotice = ( again ) => post( { html, again, joined: S.joined, form: S.data.form, parts: { target: S.data.target, hint_at: S.data.hint_at } } );
 	const post = ( message ) => ready && frame.contentWindow.postMessage( Object.assign( { taselo: 'popups-panel' }, message ), location.origin );
 	function preview( wait = 140, anew = false ) {
 		if ( anew || shape !== shapeNow() ) {
@@ -523,7 +741,7 @@
 				if ( mine === request ) {
 					html = r.html;
 					note.hidden = true;
-					post( { html, again: fresh } );
+					postNotice( fresh );
 					fresh = ! ready;
 				}
 			} catch ( e ) {
@@ -541,28 +759,201 @@
 		}
 		if ( m.ready ) {
 			ready = true;
+			stage.classList.remove( 'is-opening' );
 			if ( html !== null ) {
-				post( { html, again: true } );
+				postNotice( true );
 				fresh = false;
 			}
+			if ( picking ) {
+				post( { pick: picking.words } );
+			} else if ( toShow ) {
+				post( toShow );
+			}
+			toShow = null;
 		}
 		if ( m.undo || m.redo ) {
 			( m.undo ? undo : redo )();
 		}
+		if ( m.seen ) {
+			seen = Object.assign( { page: pageNow }, m.seen );
+			watchers.forEach( ( fn ) => fn() );
+			drawCheck();
+		}
+		if ( picking && m.picked ) {
+			picked( m.picked );
+		}
+		if ( picking && m.cancel ) {
+			stopPicking();
+		}
 	} );
+
+	/* The page of the preview, and a part of it chosen with a click ------------------------------------ */
+	const HOME = { title: t( 'Home page' ), path: new URL( D.site, location.href ).pathname };
+	let pageNow = HOME.path;
+	let titleNow = HOME.title;
+	let picking = null; // while a part is being chosen: { key, words }
+	let opened = 0; // how many pages were opened here
+	let toShow = null; // a part to point out once its page is open
+	/** Another page in the preview, or the same one again. */
+	function openPage( path, title ) {
+		titleNow = title || ( path === pageNow ? titleNow : path === HOME.path ? HOME.title : decodeURI( path ) );
+		const to = new URL( path, url.href );
+		to.searchParams.set( 'taselo_popups_frame', url.searchParams.get( 'taselo_popups_frame' ) );
+		to.searchParams.set( 'taselo_notice', D.collection );
+		to.hash = '';
+		ready = false;
+		opened++;
+		pageNow = path;
+		seen = {};
+		framed = String( S.data.form || '' );
+		stage.classList.add( 'is-opening' );
+		frame.src = to.href;
+	}
+	// A page that does not come back as the preview (it leads elsewhere, or another plugin closes it): the home page again.
+	frame.addEventListener( 'load', () => setTimeout( ( mine ) => {
+		if ( ready || mine !== opened || pageNow === HOME.path ) {
+			return;
+		}
+		toShow = null;
+		openPage( HOME.path );
+		toast( t( 'This page cannot be shown here. Choose another one.' ) );
+		pickPage.firstChild.textContent = t( 'Page: %s', titleNow );
+	}, 1500, opened ) );
+	const partOf = ( key ) => {
+		const p = ( S.data.parts || {} )[ key ];
+		return p && p.at === S.data[ key ] ? p : null;
+	};
+	if ( oneOf( 'hint' ) && partOf( 'hint_at' ) && partOf( 'hint_at' ).page !== pageNow ) {
+		openPage( partOf( 'hint_at' ).page, partOf( 'hint_at' ).title ); // the page that has the part the bubble points at
+	}
+	function oneOf( layout ) {
+		return [ 'layout', 'layout_tablet', 'layout_phone' ].some( ( k ) => S.data[ k ] === layout );
+	}
+	const pickText = h( 'b', {} );
+	const pickPage = h( 'button', { type: 'button', class: 'tsl-s-btn tsl-p-pick__page', 'aria-expanded': 'false', 'aria-controls': 'tsl-p-pick-pages', onclick: () => pagesOpen( pickPages.hidden ) }, h( 'span', {} ), icon( 'down' ) );
+	const pickList = h( 'ul', { class: 'tsl-p-found' } );
+	let pagesAsked = 0;
+	let pagesTimer = 0;
+	const pickFind = h( 'input', { type: 'search', class: 'tsl-s-input', placeholder: t( 'Search pages, posts, products' ), 'aria-label': t( 'Search pages, posts, products' ), autocomplete: 'off', oninput: () => {
+		clearTimeout( pagesTimer );
+		pagesTimer = setTimeout( listPages, 250 );
+	} } );
+	const pickPages = h( 'div', { class: 'tsl-p-pick__pages', id: 'tsl-p-pick-pages', hidden: true }, pickFind, pickList );
+	const pickBar = h( 'div', { class: 'tsl-p-pick', role: 'group', 'aria-label': t( 'Choose a part of the page' ), hidden: true, onkeydown: ( e ) => {
+		if ( e.key === 'Escape' ) {
+			e.preventDefault();
+			e.stopPropagation();
+			pickPages.hidden ? stopPicking() : pagesOpen( false );
+		}
+	} }, pickText, h( 'div', { class: 'tsl-p-pick__row' }, pickPage, btn( t( 'Cancel' ), { onclick: () => stopPicking() } ) ), pickPages );
+	stage.prepend( pickBar );
+	function pagesOpen( on ) {
+		pickPages.hidden = ! on;
+		pickPage.setAttribute( 'aria-expanded', String( on ) );
+		if ( on ) {
+			pickFind.value = '';
+			listPages();
+			pickFind.focus();
+		} else if ( picking ) {
+			pickPage.focus();
+		}
+	}
+	async function listPages() {
+		const mine = ++pagesAsked;
+		try {
+			const { pages } = await api( { path: D.path + '/pages', method: 'POST', data: { search: pickFind.value.trim(), places: S.data.where === 'only' ? S.data.places : [] } } );
+			if ( mine === pagesAsked ) {
+				pickList.replaceChildren( ...( pages.length ? pages.map( ( x ) => h( 'li', {}, h( 'button', { type: 'button', 'aria-current': x.path === pageNow ? 'page' : null, onclick: () => {
+					pagesOpen( false );
+					openPage( x.path, x.title );
+					pickPage.firstChild.textContent = t( 'Page: %s', titleNow );
+				} }, h( 'b', { text: x.title } ), h( 'small', { text: x.kind } ) ) ) ) : [ h( 'li', { class: 'tsl-s-help', text: t( 'Nothing found.' ) } ) ] ) );
+			}
+		} catch ( e ) {
+			fail( e );
+		}
+	}
+	let pickFrom = null; // where the focus was
+	function pickPart( key, say ) {
+		pickFrom = key;
+		picking = { key, words: { heading: t( 'Heading' ), button: t( 'Button' ), link: t( 'Link' ), picture: t( 'Picture' ), text: t( 'Text' ), form: t( 'Form' ), menu: t( 'Menu' ), section: t( 'Section' ) } };
+		pickText.textContent = say;
+		const was = partOf( key );
+		pickBar.hidden = false;
+		stage.classList.add( 'is-picking' );
+		fit();
+		if ( was && was.page !== pageNow ) {
+			openPage( was.page, was.title );
+		} else {
+			post( { pick: picking.words } );
+		}
+		pickPage.firstChild.textContent = t( 'Page: %s', titleNow );
+		speak( say + ' ' + t( 'With the keyboard: Tab goes from link to link, the arrows take a larger or smaller part, Enter chooses.' ) );
+		const r = stage.getBoundingClientRect();
+		if ( r.top < 0 || r.bottom > window.innerHeight ) {
+			stage.scrollIntoView( { block: 'start' } );
+		}
+		frame.focus( { preventScroll: true } );
+	}
+	function stopPicking() {
+		picking = null;
+		pickBar.hidden = true;
+		pickPages.hidden = true;
+		pickPage.setAttribute( 'aria-expanded', 'false' );
+		stage.classList.remove( 'is-picking' );
+		fit();
+		post( { pick: false } );
+		const back = panel.querySelector( '[data-control="' + pickFrom + '"] .tsl-p-part__pick' );
+		if ( back ) {
+			back.focus( { preventScroll: true } );
+			const r = back.getBoundingClientRect();
+			if ( r.top < 0 || r.bottom > window.innerHeight ) {
+				back.scrollIntoView( { block: 'center' } );
+			}
+		}
+	}
+	function picked( { at, name } ) {
+		const { key } = picking;
+		change( () => {
+			S.data[ key ] = at;
+			S.data.parts = Object.assign( {}, S.data.parts, { [ key ]: { at, name, page: pageNow, title: titleNow } } );
+		} );
+		stopPicking();
+		speak( t( 'Chosen: %s', name ) );
+		if ( key === 'target' ) {
+			post( { show: at, clear: true } );
+		}
+	}
+	/** The part shown where it is, on its page. */
+	function showPart( key ) {
+		const p = partOf( key );
+		if ( p && p.page !== pageNow ) {
+			toShow = { show: p.at, clear: key === 'target' };
+			openPage( p.page, p.title );
+		} else {
+			post( { show: S.data[ key ], clear: key === 'target' } );
+		}
+	}
+	/** A form is started by its own plugin as the page opens: another one, and the page of the preview opens again. */
+	async function openForm() {
+		if ( String( S.data.form || '' ) !== framed && await flush() ) {
+			openPage( pageNow );
+		}
+	}
 	/** The frame keeps the real size of the screen, scaled to fit the space: the whole screen, as a visitor sees it. */
 	function fit() {
 		const style = getComputedStyle( stage );
 		const w = stage.clientWidth - parseFloat( style.paddingLeft ) * 2;
-		const tall = stage.clientHeight - parseFloat( style.paddingTop ) * 2;
+		const bar = pickBar.hidden ? 0 : pickBar.offsetHeight + 12; // over the page, not on it
+		const tall = stage.clientHeight - parseFloat( style.paddingTop ) * 2 - bar;
 		const width = WIDTH[ S.device ];
 		const high = S.device === 'computer' ? Math.max( 600, Math.round( width * tall / Math.max( 1, w ) ) ) : HIGH[ S.device ];
 		const scale = Math.min( 1, w / width, tall / high );
-		const screen = stage.firstChild;
+		const screen = frame.parentNode;
 		screen.style.width = Math.floor( width * scale ) + 'px';
 		screen.style.height = Math.floor( high * scale ) + 'px';
 		screen.style.marginInlineStart = Math.max( 0, Math.floor( ( w - width * scale ) / 2 ) ) + 'px';
-		screen.style.marginTop = Math.max( 0, Math.round( ( tall - high * scale ) / 2 ) ) + 'px';
+		screen.style.marginTop = bar + Math.max( 0, Math.round( ( tall - high * scale ) / 2 ) ) + 'px';
 		frame.style.width = width + 'px';
 		frame.style.height = high + 'px';
 		frame.style.transform = scale < 1 ? 'scale(' + scale + ')' : 'none';
@@ -577,7 +968,39 @@
 	const shownHere = () => S.data[ LAYOUT[ S.device ] ] !== 'none';
 	const layoutNow = () => ( perScreen() || ! shownHere() ? S.data[ LAYOUT[ S.device ] ] : oneLayout() );
 	const lastShown = {}; // with a layout for each screen: the one a screen had before it was hidden
-	const setLayout = ( key ) => change( () => {
+	// Some layouts are styles of another (layout.php: of): in the list only the first of them, the others under it.
+	const layoutOf = ( key ) => D.layouts.find( ( x ) => x.key === key ) || D.layouts[ 0 ];
+	const groupOf = ( key ) => D.layouts.find( ( x ) => x.key === layoutOf( key ).of ) || layoutOf( key );
+	const stylesOf = ( key ) => D.layouts.filter( ( x ) => x === groupOf( key ) || x.of === groupOf( key ).key );
+	const groupName = ( key ) => groupOf( key ).group || groupOf( key ).label;
+	/** The colours a layout was made for come with it, when nobody has chosen others: those of the notice are the ones
+	    it started with, or came with the layout before. */
+	function dress( from, to ) {
+		const now = lookNow();
+		const first = ( layoutOf( to ).looks || [] )[ 0 ];
+		const came = now && ( now.key === 'simple' ? S.look !== 'simple' : stylesOf( from ).some( ( l ) => ( l.looks || [] )[ 0 ] && l.looks[ 0 ].key === now.key ) );
+		if ( first && came && ! perScreen() && groupOf( from ) !== groupOf( to ) && ! S.styles.some( same ) ) {
+			S.look = first.key;
+			LOOK_KEYS.forEach( ( k ) => ( S.data[ k ] = startOf( k ) ) );
+			Object.assign( S.data, clone( first.values ) );
+		}
+	}
+	const setLayout = ( key ) => {
+		const other = groupOf( key ) !== groupOf( layoutNow() );
+		putLayout( key );
+		if ( other ) { // another style of the same layout is filled nearly the same: Show me how has its guide
+			howTo.chosen();
+		}
+	};
+	const putLayout = ( key ) => change( () => {
+		dress( layoutNow(), key );
+		if ( groupOf( key ) !== groupOf( layoutNow() ) ) {
+			// What a layout cannot do without: a list to sign asks for an address. Left for another, it goes back as it was, unless changed since.
+			const sets = layoutOf( key ).sets || {};
+			Object.entries( S.lent || {} ).forEach( ( [ k, x ] ) => S.data[ k ] === x.now && ( S.data[ k ] = x.was ) );
+			S.lent = Object.fromEntries( Object.keys( sets ).filter( ( k ) => S.data[ k ] !== sets[ k ] ).map( ( k ) => [ k, { was: S.data[ k ], now: sets[ k ] } ] ) );
+			Object.assign( S.data, clone( sets ) );
+		}
 		const keys = Object.values( LAYOUT );
 		if ( perScreen() ) {
 			S.data[ LAYOUT[ S.device ] ] = key;
@@ -597,6 +1020,24 @@
 	/** The bars that give the page room, and on which side: two on one side stack. */
 	const SIDE = ( D.kinds && D.kinds.push ) || { top: 'top', ticker: 'top', bottom: 'bottom' };
 	const firstWords = () => String( S.data.text || '' ).split( /\n\s*\n/ )[ 0 ].replace( /<[^>]*>/g, '' ).trim();
+	/** Two notices that can never be on the same page: each only on pages of its own. A category may hold any page: it counts as together. */
+	function apart( n ) {
+		const mine = { where: S.data.where, places: S.data.places.map( ( x ) => x.kind + ':' + x.id ) };
+		const [ a, b ] = mine.where === 'only' ? [ mine, n ] : [ n, mine ];
+		const list = b.places || [];
+		if ( a.where !== 'only' || ! a.places.every( ( x ) => x.startsWith( 'post:' ) ) ) {
+			return false;
+		}
+		return b.where === 'not' ? a.places.every( ( x ) => list.includes( x ) ) : b.where === 'only' && list.every( ( x ) => x.startsWith( 'post:' ) && ! a.places.includes( x ) );
+	}
+	/** What is asked while a part is chosen: by what the part is for. */
+	const PART_SAYS = {
+		target: () => ( S.data.on === 'click' ? t( 'Click what opens the notice: a button, a link, a picture.' ) : t( 'Click the part of the page where the notice opens.' ) ),
+		hint_at: () => t( 'Click the part of the page the hint points at.' ),
+	};
+	/** The chosen part this notice waits for, or points at. */
+	const partFor = () => ( layoutNow() === 'hint' && partOf( 'hint_at' ) ) || ( [ 'reach', 'click' ].includes( S.data.on ) && partOf( 'target' ) ) || null;
+	const lostPart = ( key ) => partFor() && partFor() === partOf( key ) && seen.page === partOf( key ).page && seen.parts && seen.parts[ key ].at === S.data[ key ] && ! seen.parts[ key ].here;
 	/** What would not work well on this screen, with the way out. */
 	function drawCheck() {
 		const l = layoutNow();
@@ -604,29 +1045,52 @@
 		let fix = null;
 		const onHere = ( n ) => ( n.layouts || [] )[ Object.keys( LAYOUT ).indexOf( S.device ) ];
 		const comes = S.data.active !== false && S.data.on !== 'click'; // this one off, or opened only with a click: it never meets the others by itself
-		const live = ! comes ? [] : ( D.notices || [] ).filter( ( n ) => n.id !== D.collection && n.live && n.active && n.on !== 'click' ); // one that opens only with a click never comes by itself
+		const live = ! comes ? [] : ( D.notices || [] ).filter( ( n ) => n.id !== D.collection && n.live && n.active && n.on !== 'click' && ! apart( n ) ); // one that opens only with a click never comes by itself
 		const others = live.filter( ( n ) => D.stops.includes( onHere( n ) ) );
 		const besides = live.filter( ( n ) => SIDE[ onHere( n ) ] && SIDE[ onHere( n ) ] === SIDE[ l ] );
-		if ( ! String( S.data.title || '' ).trim() && ! String( S.data.text || '' ).trim() && ! String( S.data.button || '' ).trim() ) {
+		if ( ! String( S.data.title || '' ).trim() && ! String( S.data.text || '' ).trim() && ! String( S.data.button || '' ).trim() && ! S.data.picture && ! extra.words.some( ( fn ) => fn( tools ) ) ) {
 			say = t( 'The notice has no words yet: write them in Message.' );
-			fix = [ t( 'Go to Message' ), () => go( 'message' ) ];
+			fix = S.tab !== 'message' && [ t( 'Go to Message' ), () => go( 'message' ) ];
 		} else if ( l === 'hint' && ! String( S.data.hint_at || '' ).trim() ) {
-			say = t( 'A hint points at a part of the page: write which, under the layout. Until then it stands in the corner.' );
-		} else if ( S.data.signup && [ 'floating', 'ticker', 'door', 'hint' ].includes( l ) ) {
-			say = t( '%s does not show the email form: on this screen choose Popup, Side panel, Sheet, Corner or a bar.', layoutName( l ) );
+			say = t( 'Choose the part of the page the hint points at. Until then it stands in the corner.' );
+			fix = [ t( 'Choose on the page' ), () => {
+				go( 'style' );
+				pickPart( 'hint_at', PART_SAYS.hint_at() );
+			} ];
+		} else if ( lostPart( l === 'hint' ? 'hint_at' : 'target' ) ) {
+			const key = l === 'hint' ? 'hint_at' : 'target';
+			say = t( 'The part you chose is not on this page any more: %s.', partOf( key ).name );
+			fix = [ t( 'Choose it again' ), () => {
+				go( key === 'hint_at' ? 'style' : 'rules' );
+				pickPart( key, PART_SAYS[ key ]() );
+			} ];
+		} else if ( S.data.where === 'home' && partFor() && partFor().page !== HOME.path ) {
+			say = t( 'The part you chose is on another page, but this notice shows only on the home page.' );
+			fix = [ t( 'Choose where it shows' ), () => go( 'rules' ) ];
+		} else if ( S.data.form && seen.form === false && shownHere() ) {
+			say = t( '%s has no room for the form of your site: on this screen choose Popup, Side panel or Corner.', layoutName( l ) );
+		} else if ( S.data.signup && D.kinds.no_form.includes( l ) ) {
+			say = t( '%s does not show the email form: on this screen choose Popup, Side panel, Corner, or a bar at the top or at the foot.', layoutName( l ) );
+		} else if ( S.data.signup && ( ( S.data.gift === 'code' && ! String( S.data.code || '' ).trim() ) || ( S.data.gift === 'file' && ! S.data.gift_file ) ) ) {
+			say = S.data.gift === 'code' ? t( 'The gift has no code yet: write it under Email sign-up.' ) : t( 'The gift has no file yet: choose it under Email sign-up.' );
+			fix = S.tab !== 'message' && [ t( 'Go to Message' ), () => go( 'message' ) ];
 		} else if ( SLIM.includes( l ) && ( String( S.data.title || '' ) + firstWords() ).length > 140 ) {
 			say = t( 'The words are long for a bar: a short message is read. Or choose a larger layout.' );
 		} else if ( S.device === 'phone' && l === 'popup' && S.data.on === 'load' ) {
-			say = t( 'On a phone a popup that opens at once comes up as a sheet: it covers less of the page, and Google prefers it. To keep the popup, choose another moment in When.' );
+			say = t( 'On a phone, a popup that opens at once comes up from the foot, as Google prefers. To keep it, change When.' );
 			fix = [ t( 'Choose when it appears' ), () => go( 'rules' ) ];
 		} else if ( D.stops.includes( l ) && others.length ) {
-			say = t( 'Another notice that stops the visitor is on: %s. Only one shows at a time; the first in the list wins.', others.map( ( n ) => n.name ).join( ', ' ) );
+			say = t( 'Another notice that stops the visitor is on: %s. The first in the list shows.', others.map( ( n ) => n.name ).join( ', ' ) );
 		} else if ( SIDE[ l ] && besides.length ) {
-			say = t( 'Another bar is on the same side of this screen: %s. They go one under the other, and together they take more of the page.', besides.map( ( n ) => n.name ).join( ', ' ) );
+			say = t( 'Another bar is on the same side of this screen: %s. They go one under the other.', besides.map( ( n ) => n.name ).join( ', ' ) );
 		}
 		check.hidden = ! say;
-		if ( check.dataset.say !== say ) {
-			check.dataset.say = say;
+		// Neither the words nor the button stand on the notice: they move away from its corner.
+		stage.classList.toggle( 'is-low', l === 'bottom' || ( l === 'corner' && S.data.edge !== 'top' ) );
+		stage.classList.toggle( 'is-high', l === 'corner' && S.data.edge === 'top' && S.data.side === 'start' );
+		const sign = say + ( fix ? fix[ 0 ] : '' );
+		if ( check.dataset.say !== sign ) {
+			check.dataset.say = sign;
 			check.replaceChildren( ...[ h( 'span', { text: say } ), fix && btn( fix[ 0 ], { onclick: fix[ 1 ] } ) ].filter( Boolean ) ); // a null would be written as "null"
 		}
 	}
@@ -676,7 +1140,10 @@
 	const facts = {};
 	const valueOf = ( key ) => ( facts[ key ] ? facts[ key ]() : S.data[ key ] );
 	const showsOne = ( rule ) => rule[ 1 ].some( ( v ) => ( v[ 0 ] === '!' ? String( valueOf( rule[ 0 ] ) ?? '' ) !== v.slice( 1 ) : String( valueOf( rule[ 0 ] ) ) === v ) );
-	const put = ( c, value ) => change( () => ( S.data[ c.key ] = value ), 'data.' + c.key );
+	const put = ( c, value ) => {
+		fresh = fresh || !! ( c.more && c.more.replay ); // how it moves: seen arriving again
+		change( () => ( S.data[ c.key ] = value ), 'data.' + c.key );
+	};
 	function lightOf( hex ) {
 		const c = [ 1, 3, 5 ].map( ( i ) => parseInt( hex.slice( i, i + 2 ), 16 ) / 255 ).map( ( v ) => ( v <= 0.03928 ? v / 12.92 : ( ( v + 0.055 ) / 1.055 ) ** 2.4 ) );
 		return 0.2126 * c[ 0 ] + 0.7152 * c[ 1 ] + 0.0722 * c[ 2 ];
@@ -685,6 +1152,12 @@
 		const [ x, y ] = [ lightOf( a ), lightOf( b ) ].sort( ( p, q ) => q - p );
 		return ( x + 0.05 ) / ( y + 0.05 );
 	};
+	/* An add-on, loaded before, leaves in window.taseloPopupsPanel:
+	   controls { ui: ( c, get, give, tools ) => ( { node, update } ) }, for its options with that ui;
+	   use [ ( tools ) => node ], its boxes in Use it, after the numbers;
+	   words [ ( tools ) => true ] when what it puts in the notice is enough, without words. */
+	const extra = Object.assign( { controls: {}, use: [], words: [] }, window.taseloPopupsPanel );
+	const tools = { D, S, h, t, btn, iconBtn, icon, api, ask, askText, toast, fail, speak, clone, plain, control: ( ...a ) => control( ...a ), change: ( ...a ) => change( ...a ), refresh: ( all ) => refresh( all ), undo: () => undo(), saved: () => flush(), waiting: () => hasDraft || pending, live: () => live, watch: ( fn ) => watchers.push( fn ), next: () => ++uid };
 	/** The parts of a control, for an option or for anything else: get and set its value. */
 	function control( c, get = () => S.data[ c.key ], give = ( value ) => put( c, value ) ) {
 		const id = 'tsl-s-' + c.key + '-' + ++uid;
@@ -692,7 +1165,9 @@
 		const help = c.help ? h( 'p', { class: 'tsl-s-help', text: c.help } ) : null;
 		let node;
 		let update;
-		if ( c.type === 'range' ) {
+		if ( c.ui && extra.controls[ c.ui ] ) {
+			( { node, update } = extra.controls[ c.ui ]( c, get, give, tools ) );
+		} else if ( c.type === 'range' ) {
 			const slider = h( 'input', { type: 'range', id, min: c.min, max: c.max, step: c.step || 1, oninput: ( e ) => give( Number( e.target.value ) ) } );
 			const number = h( 'input', { type: 'number', class: 'tsl-s-number', 'aria-label': c.label, min: c.min, max: c.max, onchange: ( e ) => give( Math.max( c.min, Math.min( c.max, Math.round( Number( e.target.value ) ) || 0 ) ) ) } );
 			const auto = c.nullable ? btn( t( 'Automatic' ), { class: 'tsl-s-link', onclick: () => give( null ) } ) : null;
@@ -753,13 +1228,15 @@
 			node = h( 'div', { class: 'tsl-s-field' }, label(), input, help );
 			update = () => document.activeElement !== input && ( input.value = get() || '' );
 		} else if ( c.ui === 'area' ) {
-			const input = h( 'textarea', { class: 'tsl-s-input', id, rows: 4, maxlength: 3000, oninput: ( e ) => give( e.target.value ) } );
-			node = h( 'div', { class: 'tsl-s-field' }, label(), input, help );
-			update = () => document.activeElement !== input && ( input.value = get() || '' );
+			( { node, update } = richField( c, id, get, give, help ) );
+		} else if ( c.ui === 'part' ) {
+			( { node, update } = partField( c, id, get, give ) );
+		} else if ( c.ui === 'form' ) {
+			( { node, update } = formField( c, id, get, give, help ) );
 		} else if ( c.ui === 'time' ) {
-			const input = h( 'input', { type: 'time', class: 'tsl-s-input', id, onchange: ( e ) => give( e.target.value || '00:00' ) } );
+			const input = h( 'input', { type: 'time', class: 'tsl-s-input', id, onchange: ( e ) => give( e.target.value || c.default || '' ) } );
 			node = h( 'div', { class: 'tsl-s-field' }, label(), input, help );
-			update = () => document.activeElement !== input && ( input.value = get() || '00:00' );
+			update = () => document.activeElement !== input && ( input.value = get() || c.default || '' );
 		} else if ( c.type === 'url' ) {
 			const input = h( 'input', { type: 'url', class: 'tsl-s-input', id, maxlength: 500, placeholder: c.placeholder || 'https://', spellcheck: 'false', oninput: ( e ) => give( e.target.value.trim() ) } );
 			node = h( 'div', { class: 'tsl-s-field' }, label(), input, help );
@@ -767,12 +1244,16 @@
 		} else if ( c.type === 'media' ) {
 			// A picture of the media library.
 			const thumb = h( 'img', { class: 'tsl-p-thumb', alt: '' } );
+			const film = h( 'video', { class: 'tsl-p-thumb', muted: true, preload: 'metadata', 'aria-hidden': 'true' } );
+			const isFilm = ( v ) => /\.(mp4|m4v|webm|ogv|mov)$/i.test( v.split( '?' )[ 0 ] );
+			const anyFile = c.ui === 'file'; // a file to give, shown by its name
+			const fileName = h( 'span', { class: 'tsl-p-file' } );
 			const pick = btn( t( 'Choose' ), { id, onclick: () => {
-				const media = window.wp.media( { title: c.label, multiple: false, library: { type: 'image' }, button: { text: t( 'Choose' ) } } );
+				const media = window.wp.media( { title: c.label, multiple: false, library: anyFile ? {} : { type: ( c.media_types && c.media_types.length ? c.media_types : [ 'image' ] ) }, button: { text: t( 'Choose' ) } } );
 				media.on( 'select', () => {
 					const a = media.state().get( 'selection' ).first().toJSON();
 					change( () => {
-						S.data[ c.key ] = ( ( a.sizes && ( a.sizes.large || a.sizes.medium_large ) ) || a ).url;
+						S.data[ c.key ] = anyFile ? a.url : ( ( a.sizes && ( a.sizes.large || a.sizes.medium_large ) ) || a ).url;
 						if ( c.key === 'picture' && ! String( S.data.picture_alt || '' ).trim() && a.alt ) {
 							S.data.picture_alt = a.alt;
 						}
@@ -781,12 +1262,21 @@
 				media.open();
 			} }, 'picture' );
 			const drop = btn( t( 'Remove' ), { onclick: () => give( '' ) } );
-			node = h( 'div', { class: 'tsl-s-field' }, label(), h( 'div', { class: 'tsl-p-media' }, thumb, pick, drop ), help );
+			node = h( 'div', { class: 'tsl-s-field' }, label(), h( 'div', { class: 'tsl-p-media' }, anyFile ? fileName : [ thumb, film ], pick, drop ), help );
 			update = () => {
 				const v = get() || '';
-				thumb.hidden = drop.hidden = ! v;
-				if ( v && thumb.getAttribute( 'src' ) !== v ) {
-					thumb.src = v;
+				drop.hidden = ! v;
+				thumb.hidden = ! v || isFilm( v );
+				film.hidden = ! v || ! isFilm( v );
+				if ( anyFile ) {
+					fileName.textContent = v ? decodeURIComponent( v.split( /[?#]/ )[ 0 ].split( '/' ).pop() ) : '';
+					fileName.hidden = ! v;
+					pick.lastChild.textContent = v ? t( 'Change' ) : t( 'Choose' );
+					return;
+				}
+				const seen = isFilm( v ) ? film : thumb;
+				if ( v && seen.getAttribute( 'src' ) !== v ) {
+					seen.src = v;
 				}
 				pick.lastChild.textContent = v ? t( 'Change' ) : t( 'Choose' );
 			};
@@ -802,6 +1292,299 @@
 		} );
 		return node;
 	}
+	/* A message with bold and links, written as it is seen ------------------------------------------------ */
+	const MARKS = { B: 'strong', STRONG: 'strong', I: 'em', EM: 'em', A: 'a' };
+	/** The message as it is kept (its lines, strong, em, a) as nodes: nothing else of it goes in the page. */
+	function drawMessage( text ) {
+		const from = new DOMParser().parseFromString( String( text || '' ).replace( /<br\s*\/?>\n?/gi, '\n' ).replace( /\n/g, '<br>' ), 'text/html' ).body;
+		const copyOf = ( node ) => [ ...node.childNodes ].flatMap( ( n ) => {
+			if ( n.nodeType === 3 ) {
+				return [ document.createTextNode( n.data ) ];
+			}
+			if ( n.nodeName === 'BR' ) {
+				return [ h( 'br' ) ];
+			}
+			const mark = MARKS[ n.nodeName ];
+			return mark ? [ h( mark, mark === 'a' ? { href: n.getAttribute( 'href' ) || '' } : {}, copyOf( n ) ) ] : n.nodeType === 1 ? copyOf( n ) : [];
+		} );
+		return copyOf( from );
+	}
+	/** And back. */
+	function readMessage( node ) {
+		let out = '';
+		node.childNodes.forEach( ( n ) => {
+			if ( n.nodeType === 3 ) {
+				out += n.data.replace( /\u00a0/g, ' ' ).replace( /</g, '&lt;' ).replace( />/g, '&gt;' );
+			} else if ( n.nodeName === 'BR' ) {
+				out += '\n';
+			} else if ( n.nodeType === 1 ) {
+				const inner = readMessage( n );
+				const mark = MARKS[ n.nodeName ];
+				const href = mark === 'a' ? String( n.getAttribute( 'href' ) || '' ).replace( /"/g, '%22' ).replace( /</g, '%3C' ).replace( />/g, '%3E' ) : '';
+				if ( ! mark || ! inner.trim() || ( mark === 'a' && ! href ) ) {
+					out += ( /^(DIV|P)$/.test( n.nodeName ) && out && ! out.endsWith( '\n' ) ? '\n' : '' ) + inner;
+				} else {
+					out += '<' + mark + ( href ? ' href="' + href + '"' : '' ) + '>' + inner + '</' + mark + '>';
+				}
+			}
+		} );
+		return out;
+	}
+	/** An address as people write it: www.shop.com, me@shop.com, /prices. Nothing when it is not one. */
+	function addressFrom( said ) {
+		const v = said.trim();
+		if ( /^(https?:\/\/|mailto:|tel:)\S+$/i.test( v ) || /^[/#][^\s]*$/.test( v ) ) {
+			return v;
+		}
+		if ( /^[^\s@/:]+@[^\s@/:]+\.[a-z]{2,}$/i.test( v ) ) {
+			return 'mailto:' + v;
+		}
+		return /^[^\s/:@]+\.[a-z]{2,}(:\d+)?([/?#]\S*)?$/i.test( v ) ? 'https://' + v : '';
+	}
+	function richField( c, id, get, give, help ) {
+		const MOST = 3000;
+		let drawn = null;
+		let range = null; // the words chosen, while their address is written
+		const field = h( 'div', { class: 'tsl-s-input tsl-p-rich', id, contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-labelledby': id + '-l', spellcheck: 'true', 'data-empty': c.placeholder || '' } );
+		const keep = ( e ) => e.preventDefault(); // the words stay chosen while a button is pressed
+		const bold = iconBtn( t( 'Bold' ), 'bold', { class: 'tsl-s-icon tsl-s-icon--sm', 'aria-pressed': 'false', onmousedown: keep, onclick: () => run( 'bold' ) } );
+		const link = iconBtn( t( 'Link' ), 'link', { class: 'tsl-s-icon tsl-s-icon--sm', 'aria-pressed': 'false', 'aria-expanded': 'false', onmousedown: keep, onclick: () => ( row.hidden ? askLink() : closeLink( true ) ) } );
+		const where = h( 'input', { type: 'text', inputmode: 'url', class: 'tsl-s-input', placeholder: 'https://', 'aria-label': t( 'Where the link goes' ), maxlength: 500, spellcheck: 'false', autocomplete: 'off', onkeydown: ( e ) => {
+			if ( e.key === 'Enter' ) {
+				e.preventDefault();
+				setLink();
+			} else if ( e.key === 'Escape' ) {
+				e.preventDefault();
+				e.stopPropagation();
+				closeLink( true );
+			}
+		} } );
+		const off = btn( t( 'Take the link away' ), { onclick: () => setLink( true ) } );
+		const said = h( 'p', { class: 'tsl-s-warn', role: 'status' } );
+		const row = h( 'div', { class: 'tsl-p-link', hidden: true }, where, h( 'div', { class: 'tsl-p-link__row' }, btn( t( 'Add the link' ), { class: 'tsl-s-btn tsl-s-btn--main', onclick: () => setLink() } ), off ) );
+		const name = h( 'span', { class: 'tsl-s-label', id: id + '-l', text: c.label, onclick: () => field.focus() } );
+		const node = h( 'div', { class: 'tsl-s-field' }, h( 'div', { class: 'tsl-p-rich__top' }, name, h( 'span', { class: 'tsl-p-rich__tools', role: 'group', 'aria-label': t( 'Bold and links' ) }, bold, link ) ), field, row, said, help );
+		const chosen = () => {
+			const sel = window.getSelection();
+			return sel.rangeCount && field.contains( sel.getRangeAt( 0 ).commonAncestorContainer ) ? sel : null;
+		};
+		const linkAt = () => {
+			const sel = chosen();
+			const at = sel && ( sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement );
+			const a = at && at.closest( 'a' );
+			return a && field.contains( a ) ? a : null;
+		};
+		function run( what, value ) {
+			field.focus();
+			document.execCommand( 'styleWithCSS', false, false );
+			document.execCommand( what, false, value );
+			emit();
+		}
+		function emit() {
+			drawn = readMessage( field ).replace( /\s+$/, '' );
+			field.classList.toggle( 'is-empty', ! drawn );
+			give( drawn );
+			state();
+		}
+		function state() {
+			const here = !! chosen();
+			bold.setAttribute( 'aria-pressed', String( here && document.queryCommandState( 'bold' ) ) );
+			link.setAttribute( 'aria-pressed', String( here && !! linkAt() ) );
+		}
+		function askLink() {
+			said.textContent = '';
+			let sel = chosen();
+			if ( ! sel ) {
+				field.focus();
+				sel = chosen();
+			}
+			const a = linkAt();
+			if ( a && sel.isCollapsed ) {
+				sel.selectAllChildren( a );
+			} else if ( sel && sel.isCollapsed && sel.modify ) { // no word chosen: the one the cursor is in
+				const spot = sel.getRangeAt( 0 ).cloneRange();
+				const before = spot.startContainer.nodeType === 3 ? spot.startContainer.data.slice( 0, spot.startOffset ) : '';
+				const after = spot.startContainer.nodeType === 3 ? spot.startContainer.data.slice( spot.startOffset ) : '';
+				const left = before.match( /[^\s]*$/ )[ 0 ].length;
+				const right = after.match( /^[^\s]*/ )[ 0 ].length;
+				if ( left + right ) {
+					spot.setStart( spot.startContainer, spot.startOffset - left );
+					spot.setEnd( spot.endContainer, spot.endOffset + right );
+					sel.removeAllRanges();
+					sel.addRange( spot );
+				}
+			}
+			if ( ! sel || sel.isCollapsed || ! String( sel ).trim() ) {
+				said.textContent = t( 'Choose some words of the message first, then Link.' );
+				return;
+			}
+			range = sel.getRangeAt( 0 ).cloneRange();
+			where.value = a ? a.getAttribute( 'href' ) : '';
+			off.hidden = ! a;
+			row.hidden = false;
+			link.setAttribute( 'aria-expanded', 'true' );
+			mark( range );
+			where.focus();
+		}
+		/** The words chosen stay coloured while the address is written: the browser takes the selection away. */
+		function mark( words ) {
+			if ( window.CSS && CSS.highlights && window.Highlight ) {
+				words ? CSS.highlights.set( 'tsl-chosen', new Highlight( words ) ) : CSS.highlights.delete( 'tsl-chosen' );
+			}
+		}
+		function closeLink( back ) {
+			row.hidden = true;
+			said.textContent = '';
+			link.setAttribute( 'aria-expanded', 'false' );
+			mark( null );
+			if ( back && range ) {
+				field.focus();
+				const sel = window.getSelection();
+				sel.removeAllRanges();
+				sel.addRange( range );
+			}
+			range = null;
+		}
+		function setLink( away ) {
+			const to = away ? '' : addressFrom( where.value );
+			if ( ! away && ! to ) {
+				said.textContent = t( 'Write an address, such as https://… or /prices.' );
+				where.focus();
+				return;
+			}
+			closeLink( true );
+			run( away ? 'unlink' : 'createLink', to );
+			const sel = chosen();
+			if ( sel ) {
+				sel.collapseToEnd();
+			}
+			state();
+		}
+		field.addEventListener( 'input', emit );
+		[ 'keyup', 'mouseup', 'focus', 'blur' ].forEach( ( x ) => field.addEventListener( x, () => setTimeout( state ) ) );
+		field.addEventListener( 'click', ( e ) => e.target.closest( 'a' ) && e.preventDefault() );
+		field.addEventListener( 'keydown', ( e ) => {
+			if ( ( e.metaKey || e.ctrlKey ) && ! e.altKey && e.key.toLowerCase() === 'k' ) {
+				e.preventDefault();
+				e.stopPropagation();
+				askLink();
+			}
+		} );
+		const insert = ( words ) => {
+			const room = MOST - field.textContent.length + String( window.getSelection() ).length;
+			words.replace( /\r/g, '' ).slice( 0, Math.max( 0, room ) ).split( '\n' ).forEach( ( line, i ) => {
+				if ( i ) {
+					document.execCommand( 'insertLineBreak' );
+				}
+				if ( line ) {
+					document.execCommand( 'insertText', false, line );
+				}
+			} );
+		};
+		field.addEventListener( 'beforeinput', ( e ) => {
+			const how = e.inputType;
+			if ( how === 'insertParagraph' ) { // one line after the other, no boxes
+				e.preventDefault();
+				document.execCommand( 'insertLineBreak' );
+			} else if ( how === 'insertFromPaste' || how === 'insertFromDrop' ) {
+				e.preventDefault();
+			} else if ( how.startsWith( 'format' ) && ! [ 'formatBold', 'formatItalic' ].includes( how ) ) {
+				e.preventDefault();
+			} else if ( how === 'insertText' && window.getSelection().isCollapsed && field.textContent.length >= MOST ) {
+				e.preventDefault();
+			}
+		} );
+		// Only the words come from elsewhere; an address over chosen words makes them a link.
+		field.addEventListener( 'paste', ( e ) => {
+			e.preventDefault();
+			const words = e.clipboardData.getData( 'text/plain' );
+			const sel = chosen();
+			if ( sel && ! sel.isCollapsed && /^https?:\/\/\S+$/i.test( words.trim() ) ) {
+				run( 'createLink', words.trim() );
+				return;
+			}
+			insert( words );
+		} );
+		field.addEventListener( 'drop', ( e ) => {
+			e.preventDefault();
+			field.focus();
+			insert( e.dataTransfer.getData( 'text/plain' ) );
+		} );
+		const update = () => {
+			const v = String( get() || '' );
+			if ( v !== drawn && document.activeElement !== field ) {
+				if ( ! row.hidden ) {
+					closeLink();
+				}
+				drawn = v;
+				field.replaceChildren( ...drawMessage( v ) );
+				field.classList.toggle( 'is-empty', ! v );
+			}
+		};
+		return { node, update };
+	}
+
+	/* A part of the page: chosen with a click on it, or written ------------------------------------------------ */
+	function partField( c, id, get, give ) {
+		const name = h( 'b', {} );
+		const page = h( 'small', {} );
+		const see = btn( t( 'Show it' ), { onclick: () => showPart( c.key ) }, 'eye' );
+		const choose = btn( t( 'Choose on the page' ), { id, class: 'tsl-s-btn tsl-p-part__pick', onclick: () => pickPart( c.key, PART_SAYS[ c.key ]() ) }, 'part' );
+		const card = h( 'div', { class: 'tsl-p-part' }, h( 'span', {}, name, page ), iconBtn( t( 'Take away the part' ), 'close', { class: 'tsl-s-icon tsl-s-icon--sm', onclick: () => {
+			give( '' );
+			choose.focus();
+		} } ) );
+		const input = h( 'input', { type: 'text', class: 'tsl-s-input', maxlength: 300, placeholder: c.placeholder || '', spellcheck: 'false', 'aria-label': t( 'Its id or class' ), oninput: ( e ) => give( e.target.value ) } );
+		const own = h( 'details', { class: 'tsl-p-own' }, h( 'summary', {}, h( 'span', { text: t( 'Or write its id or class' ) } ), icon( 'down' ) ), input );
+		const node = h( 'div', { class: 'tsl-s-field' }, h( 'span', { class: 'tsl-s-label', text: c.label } ), card, h( 'div', { class: 'tsl-p-part__row' }, choose, see ), own );
+		own.open = !! get() && ! partOf( c.key );
+		return { node, update: () => {
+			const v = get() || '';
+			const part = partOf( c.key );
+			card.hidden = ! v || ( ! part && document.activeElement === input );
+			see.hidden = ! v;
+			name.textContent = part ? part.name : v;
+			page.textContent = part ? t( 'Page: %s', part.page === HOME.path ? HOME.title : part.title || decodeURI( part.page ) ) : '';
+			page.hidden = ! part;
+			choose.lastChild.textContent = v ? t( 'Choose another' ) : t( 'Choose on the page' );
+			if ( document.activeElement !== input ) {
+				input.value = v;
+			}
+		} };
+	}
+
+	/* A form of the site: from the list of those made with form plugins, or its shortcode ------------------------ */
+	function formField( c, id, get, give, help ) {
+		const lists = D.forms || [];
+		const all = lists.flatMap( ( g ) => g.forms );
+		/** The form of a shortcode: its name in it may have changed since. */
+		const sign = ( code ) => ( /^\[([\w-]+)[^\]]*?\sid=["']?([\w-]+)/.exec( code || '' ) || [] ).slice( 1 ).join( ':' );
+		const known = ( v ) => all.find( ( f ) => f.code === v || ( sign( v ) && ( sign( v ) === sign( f.code ) || f.ids.some( ( x ) => sign( v ) === sign( f.code ).split( ':' )[ 0 ] + ':' + x ) ) ) );
+		let writing = false;
+		const input = h( 'input', { type: 'text', class: 'tsl-s-input', id: lists.length ? null : id, maxlength: 300, placeholder: c.placeholder || '', spellcheck: 'false', 'aria-label': t( 'Shortcode of the form' ), oninput: ( e ) => give( e.target.value.trim() ), onchange: openForm } );
+		const select = h( 'select', { class: 'tsl-s-input', id, onchange: () => {
+			writing = select.value === '*';
+			give( writing ? '' : select.value );
+			input.hidden = lists.length > 0 && ! writing;
+			if ( writing ) {
+				input.focus();
+			}
+			openForm();
+		} }, h( 'option', { value: '', text: t( 'None' ) } ), lists.map( ( g ) => h( 'optgroup', { label: g.name }, g.forms.map( ( f ) => h( 'option', { value: f.code, text: f.name } ) ) ) ), h( 'option', { value: '*', text: t( 'Another form, by its shortcode' ) } ) );
+		const none = lists.length ? null : h( 'p', { class: 'tsl-s-help', text: t( 'Forms made with a form plugin, such as Contact Form 7 or WPForms, are listed here. Or write a shortcode.' ) } );
+		const node = h( 'div', { class: 'tsl-s-field' }, h( 'label', { class: 'tsl-s-label', for: id, text: c.label } ), lists.length ? select : null, input, none || help );
+		return { node, update: () => {
+			const v = get() || '';
+			const form = known( v );
+			writing = document.activeElement === input || ( ! form && ( !! v || writing ) ); // never taken away while someone writes in it
+			select.value = writing ? '*' : form ? form.code : '';
+			input.hidden = lists.length > 0 && ! writing;
+			if ( document.activeElement !== input ) {
+				input.value = v;
+			}
+		} };
+	}
+
 	/* Design --------------------------------------------------------------------------- */
 	/** The settings of one layout: seen with it. */
 	// The options of Layout besides the three screens (those of add-ons too): each seen with the layouts its rule names.
@@ -812,13 +1595,43 @@
 		const any = parts.find( ( r ) => r && r[ 0 ] === 'any' && r[ 1 ].some( ( x ) => SCREEN_KEYS.includes( x[ 0 ] ) ) );
 		return { layouts: any ? [ ...new Set( any[ 1 ].flatMap( ( r ) => ( SCREEN_KEYS.includes( r[ 0 ] ) ? r[ 1 ] : [] ) ) ) ] : [], rest: parts.filter( ( r ) => r && r !== any ) };
 	};
+	/* The guide of each layout (its layout.php: fill, guide): the shared one, and where its steps are here.
+	   control:key, a setting; preview. */
+	const howTo = P.guides( {
+		key: 'taseloPopupsGuides-' + D.user,
+		now: () => Object.assign( {}, layoutOf( layoutNow() ), { label: groupName( layoutNow() ) } ),
+		button: () => panel.querySelector( '.tsl-s-how .tsl-s-btn' ) || tabs.querySelector( '[aria-selected="true"]' ),
+		find: guidePlace,
+		words: { how: t( 'Show me how' ), step: t( '%1$d of %2$d' ), next: t( 'Next' ), back: t( 'Back' ), done: t( 'Got it' ), close: t( 'Close the guide' ), off: t( 'Do not start guides by themselves' ), offSay: t( 'Show me how, under the layout, starts them when you want.' ), name: t( 'Guides start by themselves' ), help: t( 'The first time you choose a layout, a few steps show how it is filled.' ) },
+	} );
+	function guidePlace( where ) {
+		const [ what, key ] = where.split( ':' );
+		if ( what === 'preview' ) {
+			go( 'style' );
+			return { nodes: [ stage ] };
+		}
+		const place = places.find( ( x ) => x.key === key );
+		go( place ? place.tab : 'style' );
+		const node = panel.querySelector( '[data-control="' + key + '"]' );
+		if ( ! node || node.hidden ) {
+			return null;
+		}
+		for ( let box = node.closest( 'details' ); box; box = box.parentNode.closest( 'details' ) ) {
+			box.open = true;
+		}
+		if ( root.classList.contains( 'is-alone' ) ) {
+			showRail( true );
+		}
+		node.scrollIntoView( { block: 'center' } );
+		return { nodes: [ node ], within: getComputedStyle( panel ).overflowY === 'visible' ? null : panel };
+	}
 	function layoutBox() {
 		const art = h( 'span', { class: 'tsl-s-layout-now__art' } );
 		const name = h( 'span', { class: 'tsl-s-layout-now__name' } );
 		const what = h( 'span', { class: 'tsl-s-layout-now__family' } );
 		// The layouts in their groups, each with its name when there is more than one (as in Gallery).
 		const families = [];
-		D.layouts.forEach( ( l ) => {
+		D.layouts.filter( ( l ) => groupOf( l.key ) === l ).forEach( ( l ) => {
 			const f = families.find( ( x ) => x[ 0 ] === ( l.family || '' ) ) || families[ families.push( [ l.family || '', [] ] ) - 1 ];
 			f[ 1 ].push( l );
 		} );
@@ -831,10 +1644,10 @@
 		} }, families.map( ( [ name, layouts ] ) => h( 'div', { class: 'tsl-s-family' },
 			families.length > 1 && name ? h( 'p', { class: 'tsl-s-family__name', text: name } ) : null,
 			h( 'div', { class: 'tsl-s-layouts' }, layouts.map( ( l ) => h( 'button', { type: 'button', 'data-v': l.key, title: l.text, onclick: () => {
-				setLayout( l.key );
+				setLayout( shownHere() && groupOf( layoutNow() ) === l ? layoutNow() : l.key ); // the layout in use keeps its style
 				show( false );
 				changeBtn.focus( { preventScroll: true } );
-			} }, drawing( l.key ), h( 'span', { text: l.label } ) ) ) )
+			} }, drawing( l.key ), h( 'span', { text: groupName( l.key ) } ) ) ) )
 		) ) );
 		const changeBtn = btn( t( 'Change' ), { 'aria-label': t( 'Change layout' ), 'aria-expanded': 'false', onclick: () => show( list.hidden ) } );
 		function show( on ) {
@@ -846,7 +1659,7 @@
 				( list.querySelector( '[aria-pressed="true"]' ) || list.querySelector( 'button' ) ).focus();
 			}
 		}
-		const layoutName = () => ( D.layouts.find( ( x ) => x.key === layoutNow() ) || { label: t( 'Not shown' ) } ).label;
+		const layoutName = () => ( shownHere() ? groupName( layoutNow() ) : t( 'Not shown' ) );
 		// A different layout on each screen: the switch, and a row for each screen (the same in every Taselo plugin).
 		const each = P.screens( { on: perScreen, turn: turnScreens, layoutOf: ( s ) => S.data[ LAYOUT[ s ] ], nameOf: ( k ) => ( D.layouts.find( ( x ) => x.key === k ) || { label: k } ).label, drawing, here: () => S.device, pick: ( s ) => {
 			device( s );
@@ -871,19 +1684,41 @@
 			shownBox.checked = shownHere();
 			shownLabel.textContent = { computer: t( 'Shown on a computer' ), tablet: t( 'Shown on a tablet' ), phone: t( 'Shown on a phone' ) }[ S.device ];
 		} );
-		list.after( shown );
+		// The styles of the layout, when it has more than one, drawn as the layouts are in their list.
+		const stylesLabel = h( 'span', { class: 'tsl-s-label', id: 'tsl-p-kinds' } );
+		const stylesList = h( 'div', { class: 'tsl-s-layouts', role: 'group', 'aria-labelledby': 'tsl-p-kinds' } );
+		const kinds = h( 'div', { class: 'tsl-s-field tsl-p-kinds', 'data-control': 'kind' }, stylesLabel, stylesList );
+		let kindsOf = '';
+		watchers.push( () => {
+			const group = groupOf( layoutNow() );
+			const styles = stylesOf( layoutNow() );
+			kinds.hidden = ! shownHere() || styles.length < 2;
+			if ( kindsOf !== group.key ) {
+				kindsOf = group.key;
+				stylesLabel.textContent = group.ask || t( 'Style' );
+				stylesList.replaceChildren( ...styles.map( ( l ) => h( 'button', { type: 'button', 'data-v': l.key, title: l.text, onclick: () => setLayout( l.key ) }, drawing( l.key ), h( 'span', { text: l.style || l.label } ) ) ) );
+			}
+			[ ...stylesList.children ].forEach( ( b ) => b.setAttribute( 'aria-pressed', String( b.dataset.v === layoutNow() ) ) );
+		} );
+		watchers.push( () => {
+			howTo.update();
+			howTo.node.hidden = howTo.node.hidden || ! shownHere();
+		} );
+		list.after( howTo.node, kinds, shown );
 		box.dataset.control = 'layout';
 		watchers.push( () => {
 			const l = D.layouts.find( ( x ) => x.key === layoutNow() ) || ( shownHere() ? D.layouts[ 0 ] : { key: 'none', label: t( 'Not shown' ), text: t( 'Visitors on this screen do not see it.' ) } );
-			name.textContent = l.label;
+			name.textContent = shownHere() ? groupName( l.key ) : l.label;
 			what.textContent = l.text;
 			art.replaceChildren( drawing( l.key ) );
-			list.querySelectorAll( 'button' ).forEach( ( b ) => b.setAttribute( 'aria-pressed', String( b.dataset.v === l.key ) ) );
+			list.querySelectorAll( 'button' ).forEach( ( b ) => b.setAttribute( 'aria-pressed', String( shownHere() && b.dataset.v === groupOf( l.key ).key ) ) );
 		} );
 		return box;
 	}
 	const valuesNow = () => Object.fromEntries( D.styleKeys.map( ( k ) => [ k, clone( S.data[ k ] ?? null ) ] ) );
-	const same = ( s ) => D.styleKeys.every( ( k ) => JSON.stringify( s.values[ k ] ?? null ) === JSON.stringify( S.data[ k ] ?? null ) );
+	// A style saved before an option existed has the usual value for it.
+	const kept = ( s ) => Object.assign( Object.fromEntries( D.styleKeys.map( ( k ) => [ k, startOf( k ) ] ) ), clone( s.values ) );
+	const same = ( s ) => D.styleKeys.every( ( k ) => JSON.stringify( kept( s )[ k ] ?? null ) === JSON.stringify( S.data[ k ] ?? null ) );
 	async function storeStyles( styles ) {
 		const before = S.styles;
 		S.styles = styles;
@@ -900,9 +1735,9 @@
 		const row = ( s ) => {
 			const tick = icon( 'check' );
 			const use = h( 'button', { type: 'button', class: 'tsl-s-styles__use', title: s.name, onclick: () => {
-				change( () => Object.assign( S.data, clone( s.values ) ) );
+				change( () => Object.assign( S.data, kept( s ) ) );
 				speak( s.name );
-			} }, h( 'span', { class: 'tsl-t-style', style: '--c:' + ( s.values.accent || '#f59e0b' ) + ';--b:' + ( s.values.bg || '#0a0a0a' ) } ), h( 'span', { class: 'tsl-s-menu__what' }, h( 'b', { text: s.name } ) ), tick );
+			} }, h( 'span', { class: 'tsl-t-style', style: '--c:' + ( s.values.accent || '#f59e0b' ) + ';--b:' + groundOf( s.values ) } ), h( 'span', { class: 'tsl-s-menu__what' }, h( 'b', { text: s.name } ) ), tick );
 			const more = iconBtn( t( 'Actions for %s', s.name ), 'more', { class: 'tsl-s-icon tsl-s-icon--sm tsl-s-menu__more', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => menuToggle( box, list, more, s.name, [
 				[ t( 'Rename' ), 'pencil', () => askText( t( 'Name of the style' ), s.name, 40, ( name ) => storeStyles( S.styles.map( ( x ) => ( x === s ? Object.assign( {}, x, { name } ) : x ) ) ) ) ],
 				! same( s ) && [ t( 'Update with this design' ), 'refresh', () => storeStyles( S.styles.map( ( x ) => ( x === s ? Object.assign( {}, x, { values: valuesNow() } ) : x ) ) ) ],
@@ -938,16 +1773,21 @@
 	const startOf = ( k ) => clone( ( D.defaults || {} )[ k ] ?? null );
 	const lookIs = ( l ) => LOOK_KEYS.every( ( k ) => JSON.stringify( k in l.values ? l.values[ k ] : startOf( k ) ) === JSON.stringify( S.data[ k ] ?? null ) );
 	function useLook( l ) {
+		S.look = l.key; // before the change: the box is drawn again with it
 		change( () => {
 			LOOK_KEYS.forEach( ( k ) => ( S.data[ k ] = startOf( k ) ) );
 			Object.assign( S.data, clone( l.values ) );
 		} );
-		S.look = l.key;
+		watchers.forEach( ( fn ) => fn() ); // a twin changes nothing in the options: the mark moves all the same
 		speak( l.label );
 	}
 	S.look = '';
 	const looksAll = () => [ SIMPLE ].concat( YOURS(), D.layouts.flatMap( ( l ) => l.looks || [] ) );
-	const lookNow = () => looksAll().find( lookIs ) || null;
+	/** The one in use, never two: twins happen (Your colours may be the colours of Simple), and then it is the one chosen here. Of another layout only when none of this one fits. */
+	const lookNow = () => {
+		const fit = looksHere().filter( lookIs );
+		return fit.find( ( l ) => l.key === S.look ) || fit[ 0 ] || looksAll().find( lookIs ) || null;
+	};
 	/** What the closed Styles section says: the style in use, or the one chosen here and changed since. */
 	function styleNow() {
 		const mine = S.styles.find( same );
@@ -964,7 +1804,7 @@
 	/** The layout drawn on a page, in the style's background, with a stroke of its button colour. */
 	function lookArt( layout, values ) {
 		const v = Object.assign( {}, D.defaults, values );
-		const box = sceneOf( layout, { bg: v.bg } );
+		const box = sceneOf( layout, { bg: groundOf( v ) } );
 		box.classList.add( 'tsl-p-look' );
 		box.style.setProperty( '--a', v.accent || '#f59e0b' );
 		box.style.setProperty( '--r', Math.round( ( v.radius || 0 ) / 4 ) + 'px' );
@@ -982,7 +1822,7 @@
 				list.replaceChildren( ...looks.map( ( l ) => h( 'button', { type: 'button', class: 'tsl-s-look', 'data-look': l.key, title: l.title || null, onclick: () => useLook( l ) }, lookArt( layoutNow() && layoutNow() !== 'none' ? layoutNow() : 'popup', l.values ), h( 'span', { text: l.label } ) ) ) );
 			}
 			[ ...list.children ].forEach( ( b, i ) => {
-				b.setAttribute( 'aria-pressed', String( lookIs( looks[ i ] ) ) );
+				b.setAttribute( 'aria-pressed', String( lookNow() === looks[ i ] ) );
 				b.classList.toggle( 'is-changed', ! lookNow() && S.look === looks[ i ].key && ! S.styles.find( same ) ); // where one started from: a dashed border
 			} );
 		} );
@@ -1025,8 +1865,52 @@
 			h( 'div', { class: 'tsl-s-groups' }, groupsOf( 'style' ).map( ( [ title, list ], i ) => P.groupBox( title, list.map( ( c ) => control( c ) ), i === 0 ) ) ),
 		];
 	}
-	/** Groups of a tab, in the order given: [ key, title, [ option keys or nodes ] ]. */
-	const grouped = ( list ) => h( 'div', { class: 'tsl-s-groups' }, list.map( ( [ key, title, items ], i ) => P.groupBox( title, items.map( ( x ) => ( typeof x === 'string' ? control( options[ x ] ) : x ) ), i < 2, key ) ) );
+	/** Groups of a tab, in the order given: [ key, title, [ option keys or nodes ] ]. The options of an add-on go in the group they name, or in one of their own after the others. */
+	const grouped = ( given, tab ) => {
+		const list = given.map( ( [ key, title, items ] ) => [ key, title, items.concat( D.options.filter( ( c ) => c.group === key ).map( ( c ) => c.key ) ) ] );
+		D.options.filter( ( c ) => c.group && c.group_name && tabOf( c ) === tab ).forEach( ( c ) => {
+			const own = list.find( ( x ) => x[ 0 ] === c.group );
+			if ( ! own ) {
+				list.push( [ c.group, c.group_name, [ c.key ] ] );
+			} else if ( ! own[ 2 ].includes( c.key ) ) {
+				own[ 2 ].push( c.key );
+			}
+		} );
+		return groupsIn( list );
+	};
+	const groupsIn = ( list ) => h( 'div', { class: 'tsl-s-groups' }, list.map( ( [ key, title, items ], i ) => P.groupBox( title, items.map( ( x ) => ( typeof x === 'string' ? control( options[ x ] ) : x ) ), i < 2, key ) ) );
+	/** The preview as it is once signed up: the gift is not in the notice before. */
+	function joinedBox() {
+		const see = btn( '', { 'aria-pressed': 'false', onclick: () => {
+			S.joined = ! S.joined;
+			preview( 0 );
+			refresh();
+		} } );
+		const node = h( 'div', { class: 'tsl-s-field' }, h( 'div', {}, see ) );
+		watchers.push( () => {
+			node.hidden = ! S.data.signup;
+			S.joined = !! S.joined && !! S.data.signup;
+			see.setAttribute( 'aria-pressed', String( S.joined ) );
+			see.textContent = S.joined ? t( 'Back to the form' ) : t( 'See it once signed up' );
+		} );
+		return node;
+	}
+	/** The code: with the sign-up when it is the gift, in its own group when everybody sees it. */
+	const both = ( key, rule ) => control( Object.assign( {}, options[ key ], { show_if: [ 'all', [ rule ].concat( key === 'code' ? [] : [ options[ key ].show_if ] ) ] } ) );
+	const given = ( key ) => both( key, [ 'all', [ [ 'signup', [ 'true' ] ], [ 'gift', [ 'code' ] ] ] ] );
+	const open = ( key ) => both( key, [ 'any', [ [ 'signup', [ 'false' ] ], [ 'gift', [ '!code' ] ] ] ] );
+	/** A code that was the gift is never shown to everybody because another gift was chosen: it waits here. */
+	const giftControl = () => control( options.gift, undefined, ( value ) => change( () => {
+		const d = S.data;
+		if ( value === 'code' && d.gift !== 'code' ) {
+			S.openCode = d.code;
+			d.code = d.code || S.giftCode || '';
+		} else if ( value !== 'code' && d.gift === 'code' ) {
+			S.giftCode = d.code;
+			d.code = S.openCode || '';
+		}
+		d.gift = value;
+	} ) );
 	function messageTab() {
 		return [
 			grouped( [
@@ -1034,10 +1918,10 @@
 				[ 'buttons', t( 'Buttons' ), [ 'button', 'link', 'button2', 'link2' ] ],
 				[ 'picture', t( 'Picture or video' ), [ 'picture', 'picture_alt', 'video' ] ],
 				[ 'countdown', t( 'Countdown' ), [ 'until', 'until_time', 'until_words' ] ],
-				[ 'code', t( 'Discount code' ), [ 'code', 'code_words' ] ],
-				[ 'signup', t( 'Email sign-up' ), [ 'signup', 'signup_name', 'signup_button', 'signup_consent', 'signup_thanks' ] ],
+				[ 'code', t( 'Discount code' ), [ open( 'code' ), open( 'code_words' ) ] ],
+				[ 'signup', t( 'Email sign-up' ), [ 'signup', 'signup_name', 'signup_button', 'signup_consent', 'signup_thanks', giftControl(), given( 'code' ), given( 'code_words' ), 'gift_file', 'gift_words', 'gift_when', 'gift_mail', joinedBox(), 'signup_tell' ] ],
 				[ 'form', t( 'A form of your site' ), [ 'form' ] ],
-			] ),
+			], 'message' ),
 		];
 	}
 	/* The pages and categories chosen, for Where: Only on, Not on. */
@@ -1124,7 +2008,7 @@
 				[ 'who', t( 'For whom' ), [ 'who' ] ],
 				[ 'days', t( 'Days and hours' ), [ 'from', 'to', weekdaysBox(), 'hours_from', 'hours_to' ] ],
 				[ 'closed', t( 'Once it is closed' ), [ 'again' ] ],
-			] ),
+			], 'rules' ),
 		];
 	}
 
@@ -1200,18 +2084,19 @@
 		watchers.push( () => ( back.hidden = ! hasDraft || ! live ) );
 		const state = h( 'p', { class: 'tsl-s-help' } );
 		watchers.push( () => {
-			state.textContent = ! S.data.active ? t( 'Off: visitors do not see it.' ) : ! live ? t( 'It goes on the site when you choose Publish.' ) : hasDraft ? t( 'On the site; your latest changes go there when you choose Publish.' ) : t( 'On the site, by its rules.' );
+			state.textContent = ! S.data.active ? t( 'Off: visitors see it only in the pages where you place it.' ) : ! live ? t( 'It goes on the site when you choose Publish.' ) : hasDraft ? t( 'On the site; your latest changes go there when you choose Publish.' ) : t( 'On the site, by its rules.' );
 		} );
 		const todo = [
 			S.data.picture && ! String( S.data.picture_alt || '' ).trim() && t( 'The picture has no description, for who cannot see it.' ),
-			S.data.on === 'click' && ! String( S.data.target || '' ).trim() && t( 'It appears only with a click: put a link to %s in your pages, or choose the part to click in When.', D.anchor ),
+			S.data.on === 'click' && ! String( S.data.target || '' ).trim() && t( 'It appears only with a click: link to %s in your pages, or choose the part in When.', D.anchor ),
 			[ 'only', 'not' ].includes( S.data.where ) && ! S.data.places.length && t( 'Where: no page chosen yet.' ),
 			S.data.to && S.data.from && S.data.to < S.data.from && t( 'Days: the last one comes before the first.' ),
-			S.data.hours_from && S.data.hours_from === S.data.hours_to && t( 'Hours: it starts and ends at the same time, so it never shows.' ),
+			S.data.hours_from && S.data.hours_from === S.data.hours_to && t( 'Hours: it starts and ends at the same time, so it shows all day.' ),
 		].filter( Boolean );
 		return [
 			h( 'div', { class: 'tsl-s-use' }, control( options.active ), state ),
 			numbersBox(),
+			...extra.use.map( ( fn ) => fn( tools ) ),
 			h( 'h3', { text: t( 'Open it with a link' ) } ),
 			h( 'p', { class: 'tsl-s-help', text: t( 'A link to this address, in any page or menu, opens the notice: whatever its rules.' ) } ),
 			copyRow( D.anchor, t( 'Link' ) ),
@@ -1247,7 +2132,10 @@
 	const panel = h( 'div', { class: 'tsl-s-panel', id: 'tsl-s-panel', role: 'tabpanel', tabindex: '0' } );
 
 	/* Find a setting */
-	const places = D.options.map( ( c ) => ( { key: Object.values( LAYOUT ).includes( c.key ) || c.key === 'per_screen' ? 'layout' : c.key, label: c.label, panel: c.panel, words: plain( [ c.label, c.panel, c.help ].join( ' ' ) ), tab: tabOf( c ), device: Object.keys( LAYOUT ).find( ( d ) => LAYOUT[ d ] === c.key ) } ) );
+	const places = D.options.map( ( c ) => ( { key: Object.values( LAYOUT ).includes( c.key ) || c.key === 'per_screen' ? 'layout' : c.key, label: c.label, panel: c.panel, words: plain( [ c.label, c.panel, c.help, c.type === 'color' ? t( 'Colour' ) + ' color' : '' ].join( ' ' ) ), tab: tabOf( c ), device: Object.keys( LAYOUT ).find( ( d ) => LAYOUT[ d ] === c.key ) } ) );
+	// A layout or one of its styles, by its name: the place where it is chosen.
+	const layoutPlace = places.find( ( p ) => p.key === 'layout' );
+	D.layouts.forEach( ( l ) => places.push( { ...layoutPlace, device: '', label: l.label, words: plain( [ l.label, l.group, l.style, l.key ].join( ' ' ) ) } ) );
 	let results = [];
 	let chosen = 0;
 	const foundList = h( 'ul', { role: 'listbox', id: 'tsl-s-found', 'aria-label': t( 'Settings found' ) } );
@@ -1293,7 +2181,7 @@
 			box.open = true;
 		}
 		node.scrollIntoView( { block: 'center' } );
-		const field = node.querySelector( 'input, select, button' );
+		const field = node.querySelector( '.tsl-p-rich, .tsl-p-part__pick, input:not([hidden]), select, button' );
 		if ( field ) {
 			field.focus( { preventScroll: true } );
 		}
@@ -1333,7 +2221,7 @@
 	const stepsHere = stepsKept[ D.collection ] || ( stepsKept[ D.collection ] = {} );
 	const anyLive = ( D.notices || [] ).some( ( x ) => x.live && x.id !== D.collection );
 	let stepsOn = ! stepsKept.off && ! anyLive;
-	const written = () => !! ( String( S.data.title || '' ).trim() || String( S.data.text || '' ).trim() );
+	const written = () => !! ( String( S.data.title || '' ).trim() || String( S.data.text || '' ).trim() || S.data.picture );
 	const STEPS = [
 		{ key: 'write', label: 'Write the message', help: 'A heading, a few words, and a button if it leads somewhere.', done: written, go: () => ( S.tab = 'message' ) },
 		{ key: 'design', label: 'Choose how it looks', help: 'In Design, the layout, and its colours.', done: () => !! stepsHere.design, go: () => ( S.tab = 'style' ) },
@@ -1393,7 +2281,7 @@
 		if ( ! stepsOn ) {
 			return;
 		}
-		stepsCount.textContent = t( '%1$d of %2$d', count, STEPS.length );
+		stepsCount.textContent = t( '%1$d of %2$d', next ? STEPS.indexOf( next ) + 1 : count, STEPS.length ); // the step shown under it
 		stepsBar.firstChild.style.width = ( 100 * count / STEPS.length ) + '%';
 		stepsList.replaceChildren( ...STEPS.map( ( x, i ) => h( 'li', { class: done[ i ] ? 'is-done' : x === next ? 'is-next' : '' },
 			h( 'button', { type: 'button', class: 'tsl-s-steps__step', onclick: () => takeStep( x ) }, h( 'span', { class: 'tsl-s-steps__tick', 'aria-hidden': 'true' }, done[ i ] ? icon( 'check' ) : String( i + 1 ) ), h( 'span', { text: t( x.label ) } ),
@@ -1417,7 +2305,10 @@
 			h( 'p', { class: 'tsl-s-help' }, t( 'The first steps stay at the top of the options, and tick themselves as you go.' ) + ' ', h( 'a', { href: 'https://taselo.com/docs/popups', target: '_blank', rel: 'noopener', text: t( 'Read the guide' ) } ) ),
 		], null, t( 'Start: write the message' ) );
 		box.classList.add( 'tsl-s-ask--welcome' );
-		box.addEventListener( 'close', () => focusFirst() );
+		box.addEventListener( 'close', () => {
+			focusFirst();
+			howTo.chosen();
+		} );
 	}
 	/** The first field of Message: where one starts to write. */
 	function focusFirst() {
@@ -1432,6 +2323,7 @@
 		return h( 'div', { class: 'tsl-s-plain tsl-s-helpbox' },
 			h( 'h3', { text: t( 'Help' ) } ),
 			h( 'a', { class: 'tsl-s-link', href: 'https://taselo.com/docs/popups', target: '_blank', rel: 'noopener', text: t( 'Read the guide' ) } ),
+			howTo.choice(),
 			stepsOn ? null : btn( t( 'Show the first steps' ), { class: 'tsl-s-link', onclick: () => {
 				stepsKept.off = false;
 				keepSteps();
@@ -1470,7 +2362,7 @@
 		}
 	}
 	document.addEventListener( 'keydown', ( e ) => {
-		const inField = e.target.closest && e.target.closest( 'input:not([type="checkbox"], [type="range"], [type="color"]), textarea, dialog' );
+		const inField = e.target.closest && e.target.closest( 'input:not([type="checkbox"], [type="range"], [type="color"]), textarea, dialog, [contenteditable="true"]' );
 		if ( ( e.metaKey || e.ctrlKey ) && ! e.altKey && ! inField && ! document.body.classList.contains( 'modal-open' ) ) {
 			const key = e.key.toLowerCase();
 			if ( key === 'z' || key === 'y' ) {
@@ -1494,12 +2386,19 @@
 	status( 'saved' );
 	device( 'computer' );
 	refresh( true );
-	if ( params.has( 'made' ) ) {
+	const made = params.has( 'made' );
+	if ( params.get( 'made' ) === 'example' ) { // it is there to be seen, and the first steps are beside it: no window over it
+		stepsKept.welcomed = true;
+		keepSteps();
+	}
+	if ( made ) {
 		params.delete( 'made' );
 		history.replaceState( null, '', location.pathname + '?' + params );
 		focusFirst();
 	}
 	if ( stepsOn && ! stepsKept.welcomed ) {
 		welcome();
+	} else if ( made ) {
+		howTo.chosen(); // a new notice: the guide of its layout, if it was never seen
 	}
 } )();

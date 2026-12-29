@@ -26,31 +26,40 @@ final class Block {
 
 	public function register(): void {
 		add_action( 'init', array( $this, 'init' ) );
-		add_filter( 'block_categories_all', array( self::class, 'category' ) );
+		$slug = (string) $this->plugin->get( 'slug' );
+		add_filter( 'block_categories_all', static fn( array $categories ): array => self::category( $categories, $slug ) );
 		add_shortcode( 'taselo_' . $this->plugin->get( 'short' ), array( $this, 'shortcode' ) );
 	}
 
 	/**
-	 * One "Taselo" group at the top of the block inserter, shared by every Taselo plugin.
+	 * A group of its own in the block inserter for each Taselo plugin ("Taselo Gallery", "Taselo Icons"…), named after
+	 * the plugin's slug. The Taselo groups stay together at the top, in the order of their names.
 	 *
 	 * @param array<int, array<string, mixed>> $categories
 	 * @return array<int, array<string, mixed>>
 	 */
-	public static function category( array $categories ): array {
+	public static function category( array $categories, string $slug = 'taselo' ): array {
 		foreach ( $categories as $category ) {
-			if ( 'taselo' === ( $category['slug'] ?? '' ) ) {
+			if ( $slug === ( $category['slug'] ?? '' ) ) {
 				return $categories;
 			}
 		}
-		array_unshift(
-			$categories,
-			array(
-				'slug'  => 'taselo',
-				'title' => 'Taselo',
-				'icon'  => null,
-			)
+		$categories[] = array(
+			'slug'  => $slug,
+			'title' => ucwords( str_replace( '-', ' ', $slug ) ), // a brand name: the same in every language
+			'icon'  => null,
 		);
-		return $categories;
+		$ours  = array();
+		$other = array();
+		foreach ( $categories as $category ) {
+			if ( str_starts_with( (string) ( $category['slug'] ?? '' ), 'taselo' ) ) {
+				$ours[] = $category;
+			} else {
+				$other[] = $category;
+			}
+		}
+		usort( $ours, static fn( $a, $b ) => strcmp( (string) $a['title'], (string) $b['title'] ) );
+		return array_merge( $ours, $other );
 	}
 
 	public function init(): void {
@@ -80,9 +89,8 @@ final class Block {
 			$deps[] = $this->handle( 'block-extra' );
 		}
 		wp_register_script( $this->handle( 'block-editor' ), false, $deps, $version, true );
-		if ( is_admin() ) {
-			wp_add_inline_script( $this->handle( 'block-editor' ), 'window.TaseloBlockEditor.register(' . wp_json_encode( 'taselo/' . $short ) . ',' . wp_json_encode( $this->block_data() ) . ');' );
-		}
+		// Only where a block editor opens: it reads every item, which no other page of the admin needs.
+		add_action( 'enqueue_block_editor_assets', array( $this, 'introduce' ), 1 );
 
 		register_block_type(
 			$this->plugin->path( 'blocks/' . $short ),
@@ -91,6 +99,16 @@ final class Block {
 				'render_callback' => fn( array $attributes ) => $this->view( $attributes, get_block_wrapper_attributes( array( 'class' => 'tsl tsl-block-' . $short ) ) ),
 			)
 		);
+	}
+
+	/** The block says who it is to the block editor, once. */
+	public function introduce(): void {
+		static $done = array();
+		$name = 'taselo/' . $this->plugin->get( 'short' );
+		if ( ! isset( $done[ $name ] ) ) {
+			$done[ $name ] = true;
+			wp_add_inline_script( $this->handle( 'block-editor' ), 'window.TaseloBlockEditor.register(' . wp_json_encode( $name ) . ',' . wp_json_encode( $this->block_data() ) . ');' );
+		}
 	}
 
 	/** Everything the editor sidebar needs, computed once per editor load. */
@@ -166,6 +184,8 @@ final class Block {
 			'Audio'        => __( 'Audio', 'taselo-popups' ),
 			'Zoom in'      => __( 'Zoom in', 'taselo-popups' ),
 			'Zoom out'     => __( 'Zoom out', 'taselo-popups' ),
+			'Full screen'                 => __( 'Full screen', 'taselo-popups' ),
+			'Exit full screen'            => __( 'Exit full screen', 'taselo-popups' ),
 			'Play slideshow'              => __( 'Play slideshow', 'taselo-popups' ),
 			'Pause slideshow'             => __( 'Pause slideshow', 'taselo-popups' ),
 			'Copy the link to this photo' => __( 'Copy the link to this photo', 'taselo-popups' ),
@@ -199,16 +219,17 @@ final class Block {
 		if ( ! $outer ) {
 			$this->plugin->keep_late_styles();
 		}
+		$this->plugin->hold_raw();
 		$parts = $this->parts( $attributes, $wrapper );
 		if ( ! $outer ) {
 			$this->plugin->enqueue_late_styles();
 		}
 		$allowed = $this->allowed_html();
 		if ( ! isset( $parts['data'] ) ) {
-			return wp_kses( $parts['html'], $allowed );
+			return $this->plugin->fill_raw( wp_kses( $parts['html'], $allowed ) );
 		}
 		// Data, not a script that runs: the element reads it.
-		return wp_kses( $parts['open'], $allowed ) . trim( wp_get_inline_script_tag( $parts['data'], array( 'type' => 'application/json' ) ) ) . wp_kses( $parts['rest'], $allowed );
+		return wp_kses( $parts['open'], $allowed ) . trim( wp_get_inline_script_tag( $parts['data'], array( 'type' => 'application/json' ) ) ) . $this->plugin->fill_raw( wp_kses( $parts['rest'], $allowed ) );
 	}
 
 	/**
@@ -221,16 +242,21 @@ final class Block {
 	public function show( array $attributes = array(), string $wrapper = '' ): void {
 		// The style sheets it needs here (after the head of the page) are printed by WordPress, not put in its HTML.
 		$this->plugin->keep_late_styles();
+		$this->plugin->hold_raw();
 		$parts   = $this->parts( $attributes, $wrapper );
 		$allowed = $this->allowed_html();
 		$this->plugin->print_late_styles();
 		if ( ! isset( $parts['data'] ) ) {
-			echo wp_kses( $parts['html'], $allowed );
+			if ( ! $this->plugin->print_raw( $parts['html'], $allowed ) ) {
+				echo wp_kses( $parts['html'], $allowed );
+			}
 			return;
 		}
 		echo wp_kses( $parts['open'], $allowed );
 		wp_print_inline_script_tag( $parts['data'], array( 'type' => 'application/json' ) );
-		echo wp_kses( $parts['rest'], $allowed );
+		if ( ! $this->plugin->print_raw( $parts['rest'], $allowed ) ) {
+			echo wp_kses( $parts['rest'], $allowed );
+		}
 	}
 
 	/**

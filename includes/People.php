@@ -59,7 +59,7 @@ final class People {
 	}
 
 	/** The entry of an address, found by a hash of it (its name), so the same address is kept once. */
-	private static function find( string $email ): int {
+	public static function find( string $email ): int {
 		$found = get_posts(
 			array(
 				'post_type'      => self::TYPE,
@@ -77,8 +77,18 @@ final class People {
 		return 'e' . md5( strtolower( trim( $email ) ) );
 	}
 
-	/** Kept. @return bool True when the address is new here. */
-	public static function add( string $email, string $name, string $notice, string $consent, string $page ): bool {
+	/** What an add-on has written beside an address (the filter taselo_popups_signup_notes). @return array<string, string> */
+	public static function notes( int $id ): array {
+		return $id ? array_filter( (array) get_post_meta( $id, '_taselo_notes', true ), 'is_string' ) : array();
+	}
+
+	/**
+	 * Kept.
+	 *
+	 * @param array<string, string>|null $notes What an add-on writes beside it; null leaves what is there.
+	 * @return bool True when the address is new here.
+	 */
+	public static function add( string $email, string $name, string $notice, string $consent, string $page, ?array $notes = null ): bool {
 		$email = strtolower( trim( $email ) );
 		$was   = self::find( $email );
 		$entry = array(
@@ -94,6 +104,9 @@ final class People {
 				'_taselo_consent' => $consent,
 			),
 		);
+		if ( null !== $notes ) {
+			$entry['meta_input']['_taselo_notes'] = array_map( static fn( $n ): string => mb_substr( sanitize_text_field( (string) $n ), 0, 200 ), array_slice( $notes, -30, null, true ) );
+		}
 		if ( $was ) {
 			$entry['ID'] = $was;
 			if ( '' === $name ) {
@@ -105,19 +118,28 @@ final class People {
 		return (bool) wp_insert_post( wp_slash( $entry ) );
 	}
 
-	/** @return array<int, array{id: int, email: string, name: string, notice: string, page: string, consent: string, date: string}> */
+	/** @return array<int, array{id: int, email: string, name: string, notice: string, page: string, consent: string, date: string, note: string}> */
 	public static function all( string $search = '', int $most = -1 ): array {
-		$found = get_posts(
-			array(
-				'post_type'      => self::TYPE,
-				'post_status'    => 'private',
-				'posts_per_page' => $most,
-				'orderby'        => 'date',
-				'order'          => 'DESC',
-				's'              => $search,
-				'no_found_rows'  => true,
-			)
+		$asks = array(
+			'post_type'      => self::TYPE,
+			'post_status'    => 'private',
+			'posts_per_page' => $most,
+			'orderby'        => 'date',
+			'order'          => 'DESC',
+			'no_found_rows'  => true,
 		);
+		if ( '' !== $search ) { // in the address, or in the name
+			$which = array( 'posts_per_page' => -1, 'fields' => 'ids' ) + $asks;
+			$ids   = array_merge(
+				get_posts( array( 's' => $search ) + $which ),
+				get_posts( array( 'meta_query' => array( array( 'key' => '_taselo_name', 'value' => $search, 'compare' => 'LIKE' ) ) ) + $which ) // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- only when an administrator searches.
+			);
+			if ( ! $ids ) {
+				return array();
+			}
+			$asks['post__in'] = array_map( 'intval', array_unique( $ids ) );
+		}
+		$found = get_posts( $asks );
 		$names = Plugin::instance()->store()->collections();
 		return array_map(
 			static fn( \WP_Post $p ): array => array(
@@ -128,6 +150,7 @@ final class People {
 				'page'    => (string) get_post_meta( $p->ID, '_taselo_page', true ),
 				'consent' => (string) get_post_meta( $p->ID, '_taselo_consent', true ),
 				'date'    => get_the_date( 'Y-m-d H:i', $p ),
+				'note'    => implode( ', ', self::notes( (int) $p->ID ) ),
 			),
 			$found
 		);
@@ -181,9 +204,9 @@ final class People {
 		header( 'Content-Disposition: attachment; filename=signups-' . gmdate( 'Y-m-d' ) . '.csv' );
 		// A cell that a spreadsheet would read as a formula starts with a quote mark instead.
 		$cell = static fn( string $value ): string => '"' . str_replace( '"', '""', preg_match( '~^[=+\-@\t\r]~', $value ) ? "'" . $value : $value ) . '"';
-		$rows = array( implode( ',', array_map( $cell, array( 'email', 'name', 'date', 'notice', 'page', 'agreed to' ) ) ) );
+		$rows = array( implode( ',', array_map( $cell, array( 'email', 'name', 'date', 'notice', 'page', 'agreed to', 'notes' ) ) ) );
 		foreach ( self::all() as $p ) {
-			$rows[] = implode( ',', array_map( $cell, array( $p['email'], $p['name'], $p['date'], $p['notice'], $p['page'], $p['consent'] ) ) );
+			$rows[] = implode( ',', array_map( $cell, array( $p['email'], $p['name'], $p['date'], $p['notice'], $p['page'], $p['consent'], $p['note'] ) ) );
 		}
 		echo "\xEF\xBB\xBF" . implode( "\r\n", $rows ) . "\r\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a CSV file, each cell quoted above.
 		exit;
@@ -198,8 +221,10 @@ final class People {
 				$id   = self::find( $email );
 				$data = array();
 				if ( $id ) {
-					$p    = get_post( $id );
-					$data = array(
+					$notes = self::notes( $id );
+					$p     = get_post( $id );
+					$names = Plugin::instance()->store()->collections();
+					$data  = array(
 						array(
 							'group_id'    => 'taselo-popups',
 							'group_label' => __( 'Sign-ups', 'taselo-popups' ),
@@ -209,6 +234,9 @@ final class People {
 								array( 'name' => __( 'Name', 'taselo-popups' ), 'value' => (string) get_post_meta( $id, '_taselo_name', true ) ),
 								array( 'name' => __( 'Date', 'taselo-popups' ), 'value' => $p ? $p->post_date : '' ),
 								array( 'name' => __( 'Agreed to', 'taselo-popups' ), 'value' => (string) get_post_meta( $id, '_taselo_consent', true ) ),
+								array( 'name' => __( 'Notice', 'taselo-popups' ), 'value' => $names[ (string) get_post_meta( $id, '_taselo_notice', true ) ] ?? (string) get_post_meta( $id, '_taselo_notice', true ) ),
+								array( 'name' => __( 'Page', 'taselo-popups' ), 'value' => (string) get_post_meta( $id, '_taselo_page', true ) ),
+								...( $notes ? array( array( 'name' => __( 'Notes', 'taselo-popups' ), 'value' => implode( ', ', $notes ) ) ) : array() ),
 							),
 						),
 					);
@@ -238,7 +266,8 @@ final class People {
 		if ( function_exists( 'wp_add_privacy_policy_content' ) ) {
 			wp_add_privacy_policy_content(
 				'Taselo Popups',
-				'<p>' . esc_html__( 'When you give your email address in a notice of this site, and tick the box to agree, we keep the address, your name if you give it, the day, the page, and the words you agreed to. We keep them on this site only, to send you what you agreed to, until you ask us to stop or to delete them.', 'taselo-popups' ) . '</p>'
+				'<p>' . esc_html__( 'When you give your email address in a notice of this site, and tick the box to agree, we keep the address, your name if you give it, the day, the page, and the words you agreed to. We keep them on this site only, to send you what you asked for and what you agreed to, until you ask us to stop or to delete them.', 'taselo-popups' ) . '</p>'
+				. '<p>' . esc_html__( 'When you sign up we also keep a short code made from your internet address for ten minutes, to stop machines. The people who look after this site may be told of your sign-up by email.', 'taselo-popups' ) . '</p>'
 				. '<p>' . esc_html__( 'The notices remember in your browser which ones you have closed, so they do not come back too soon. This is not sent to us. We count how many times each notice is seen, clicked and closed, without knowing who you are.', 'taselo-popups' ) . '</p>'
 			);
 		}

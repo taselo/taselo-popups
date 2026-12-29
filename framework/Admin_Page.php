@@ -42,6 +42,12 @@ final class Admin_Page {
 			add_filter( 'admin_body_class', array( self::class, 'body_class' ) );
 			add_action( 'wp_ajax_taselo_admin_theme', array( self::class, 'save_theme' ) );
 		}
+		// Apart from the hooks above: an older plugin may have set those first, without these.
+		if ( empty( $GLOBALS['taselo_hub_hooks'] ) ) {
+			$GLOBALS['taselo_hub_hooks'] = true;
+			add_action( 'wp_ajax_taselo_colours', static fn() => Hub::call( 'save_colours' ) );
+			add_action( 'admin_notices', static fn() => Hub::call( 'hello' ) );
+		}
 		add_action( 'admin_enqueue_scripts', array( $this, 'assets' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( (string) $this->plugin->get( 'file' ) ), array( $this, 'links' ) );
 	}

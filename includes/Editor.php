@@ -49,7 +49,7 @@ final class Editor {
 				'permission_callback' => static fn() => current_user_can( 'manage_options' ),
 			)
 		);
-		foreach ( array( 'preview', 'draft', 'discard', 'create', 'copy', 'rename', 'trash', 'styles', 'numbers' ) as $name ) {
+		foreach ( array( 'preview', 'draft', 'discard', 'create', 'copy', 'rename', 'order', 'trash', 'styles', 'numbers', 'all', 'pages' ) as $name ) {
 			register_rest_route(
 				'taselo/v1',
 				'/popups/' . $name,
@@ -74,6 +74,39 @@ final class Editor {
 		return new WP_REST_Response( Visitors::numbers( $id ) );
 	}
 
+	/**
+	 * Pages of the site, to choose a part of one with a click: those asked for by name, or the home page, the ones the
+	 * notice shows on, and the last ones changed.
+	 */
+	public function pages( WP_REST_Request $request ): WP_REST_Response {
+		$search = mb_substr( sanitize_text_field( (string) $request->get_param( 'search' ) ), 0, 80 );
+		$types  = array_values( array_diff( get_post_types( array( 'public' => true, 'publicly_queryable' => true ) ) + array( 'page' => 'page' ), array( 'attachment' ) ) );
+		$out    = array();
+		$add    = static function ( string $title, mixed $url, string $kind ) use ( &$out ): void {
+			$path = is_string( $url ) ? (string) wp_make_link_relative( $url ) : '';
+			if ( '' !== $path ) {
+				$out[ $path ] ??= array( 'title' => '' !== trim( $title ) ? html_entity_decode( wp_strip_all_tags( $title ), ENT_QUOTES, 'UTF-8' ) : $path, 'path' => $path, 'kind' => $kind );
+			}
+		};
+		$post = static fn( \WP_Post $p ) => $add( $p->post_title, get_permalink( $p ), (string) ( get_post_type_object( $p->post_type )->labels->singular_name ?? '' ) );
+		if ( '' === $search ) {
+			$add( __( 'Home page', 'taselo-popups' ), home_url( '/' ), '' );
+			foreach ( array_slice( (array) $request->get_param( 'places' ), 0, 20 ) as $place ) {
+				$id   = absint( is_array( $place ) ? $place['id'] ?? 0 : 0 );
+				$term = $id && 'term' === ( $place['kind'] ?? '' ) ? get_term( $id ) : null;
+				$page = $id && 'post' === ( $place['kind'] ?? '' ) ? get_post( $id ) : null;
+				if ( $term instanceof \WP_Term ) {
+					$add( $term->name, get_term_link( $term ), (string) ( get_taxonomy( $term->taxonomy )->labels->singular_name ?? '' ) );
+				} elseif ( $page && 'publish' === $page->post_status && in_array( $page->post_type, $types, true ) ) {
+					$post( $page );
+				}
+			}
+		}
+		$found = get_posts( array( 'post_type' => '' === $search ? 'page' : $types, 'post_status' => 'publish', 's' => $search, 'numberposts' => 12, 'orderby' => '' === $search ? 'modified' : 'relevance', 'suppress_filters' => false ) );
+		array_map( $post, $found );
+		return new WP_REST_Response( array( 'pages' => array_slice( array_values( $out ), 0, 12 ) ) );
+	}
+
 	/** The settings of the whole site, for administrators only. */
 	public function settings( WP_REST_Request $request ): WP_REST_Response {
 		Settings::save( (array) $request->get_json_params() );
@@ -81,7 +114,7 @@ final class Editor {
 	}
 
 	/** The notice asked for, if it is there. */
-	private function asked( mixed $id ): ?string {
+	public function asked( mixed $id ): ?string {
 		$id = is_string( $id ) ? sanitize_key( $id ) : '';
 		return '' !== $id && isset( $this->plugin->store()->collections()[ $id ] ) && current_user_can( 'edit_post', $this->plugin->store()->entry( $id ) ) ? $id : null;
 	}
@@ -97,7 +130,10 @@ final class Editor {
 	/** Unsaved data in, HTML out: the notice as the site writes it, to be shown at once in the preview. */
 	public function preview( WP_REST_Request $request ): WP_REST_Response {
 		$clean  = $this->plugin->clean( (array) $request->get_param( 'data' ) );
-		$sample = '' === trim( (string) $clean['title'] ) && '' === trim( (string) $clean['text'] );
+		/** An add-on that shows other words on some pages: the ones being written, here. */
+		$clean  = (array) apply_filters( 'taselo_popups_preview', $clean );
+		$sample = '' === trim( (string) $clean['title'] ) && '' === trim( (string) $clean['text'] ) && '' === (string) $clean['picture'] // a picture alone is a notice
+			&& ! apply_filters( 'taselo_popups_has_words', false, $clean ); // as is what an add-on puts in it
 		if ( $sample ) {
 			// No words yet: the preview shows words for the shape, in grey; the site never has them.
 			$clean['title'] = __( 'Your heading', 'taselo-popups' );
@@ -169,6 +205,17 @@ final class Editor {
 		return $this->lists();
 	}
 
+	/** The notices in the order given: when two are due at once, the one before shows. */
+	public function order( WP_REST_Request $request ): WP_REST_Response {
+		$this->plugin->store()->arrange( array_filter( array_slice( (array) $request->get_param( 'ids' ), 0, 2000 ), 'is_string' ) );
+		return $this->lists();
+	}
+
+	/** The list and the trash as they are now: after some notices came from elsewhere. */
+	public function all(): WP_REST_Response {
+		return $this->lists();
+	}
+
 	private function lists( array $more = array() ): WP_REST_Response {
 		return new WP_REST_Response( array( 'notices' => $this->notices(), 'trash' => $this->plugin->store()->buried() ) + $more );
 	}
@@ -190,7 +237,7 @@ final class Editor {
 	}
 
 	/** @return array<int, array<string, mixed>> */
-	private function my_styles(): array {
+	public function my_styles(): array {
 		$saved = get_option( self::STYLES, array() );
 		return is_array( $saved ) ? array_values( $saved ) : array();
 	}
@@ -213,12 +260,14 @@ final class Editor {
 	}
 
 	/** @return array<int, array<string, mixed>> */
-	private function notices(): array {
+	public function notices(): array {
 		$uses = Uses::map();
 		$out  = array();
 		foreach ( $this->plugin->store()->collections() as $id => $name ) {
 			$info  = $this->plugin->store()->info( (string) $id );
-			$out[] = array_intersect_key( $info, array_flip( array( 'title', 'words', 'layouts', 'active', 'on', 'look', 'draft', 'live', 'time' ) ) ) + array(
+			// A layout that is not here any more (an add-on switched off) shows as a popup, on the site and in the list.
+			$info['layouts'] = array_map( static fn( $key ): string => 'none' === $key || isset( Layouts::all()[ $key ] ) ? (string) $key : 'popup', (array) ( $info['layouts'] ?? array() ) );
+			$out[] = array_intersect_key( $info, array_flip( array( 'title', 'words', 'layouts', 'active', 'on', 'where', 'places', 'look', 'draft', 'live', 'time' ) ) ) + array(
 				'id'    => (string) $id,
 				'name'  => $name,
 				'pages' => $uses[ $id ] ?? array(),
@@ -261,15 +310,19 @@ final class Editor {
 					'state' => 'on',
 					'items' => array(
 						__( 'Notices and views without limits, and no "made with" line', 'taselo-popups' ),
-						__( 'Ten layouts for every screen: Popup, Top bar, Bottom bar, Floating, Corner, Side panel, Hint, Sheet, Ticker and Door sign', 'taselo-popups' ),
-						__( 'A heading, a message, a picture or a video, two buttons, a countdown, a form of your site', 'taselo-popups' ),
+						__( 'Six layouts for every screen: Popup, Bar, Corner, Side panel, Hint and Door sign', 'taselo-popups' ),
+						__( 'A heading, a message with bold and links, a picture or a video, two buttons, a countdown', 'taselo-popups' ),
+						__( 'A form already on your site, chosen from a list', 'taselo-popups' ),
 						__( 'A discount code that visitors copy with one tap', 'taselo-popups' ),
 						__( 'Email sign-ups kept on your site, with the box to agree, downloaded as a CSV file', 'taselo-popups' ),
-						__( 'When it appears: at once, after scrolling, at a part of the page, when the visitor stops or is about to leave, with a click', 'taselo-popups' ),
+						__( 'When it appears: at once, after scrolling, at a part of the page you click, when the visitor stops or is about to leave, with a click', 'taselo-popups' ),
 						__( 'Where, for whom, from which day to which, on which days of the week and at which hours, and what happens once it is closed', 'taselo-popups' ),
 						__( 'How many saw it, clicked it and closed it, without knowing who', 'taselo-popups' ),
 						__( 'Never two at once: one notice that stops the visitor at a time', 'taselo-popups' ),
 						__( 'My styles: save a look and use it again', 'taselo-popups' ),
+						__( 'Light or dark, as the phone or computer of the visitor', 'taselo-popups' ),
+						__( 'Popups of Popup Maker, Popup Builder and Hustle copied here; notices moved between sites with a file', 'taselo-popups' ),
+						__( 'Translated with WPML and Polylang', 'taselo-popups' ),
 					),
 				),
 			),
@@ -278,40 +331,55 @@ final class Editor {
 		return (array) apply_filters( 'taselo_popups_hub', $tell );
 	}
 
+	/**
+	 * The options, as the panel draws them. One of an add-on may say its group in its tab (group: one that is there, or a
+	 * new one with its group_name), and what its own control needs (more).
+	 */
+	private function options(): array {
+		$all  = $this->plugin->options();
+		$more = array_column( $all, null, 'key' );
+		return array_map( static fn( array $o ): array => $o + array_intersect_key( $more[ $o['key'] ] ?? array(), array_flip( array( 'group', 'group_name', 'more' ) ) ), Framework\Options::for_editor( $all, array() ) );
+	}
+
 	/** Everything the panel needs, sent with the page. */
 	public function data( string $collection ): array {
-		$home    = '' === $collection || ! isset( $_GET['collection'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- navigation only.
+		$asked   = isset( $_GET['collection'] ) ? sanitize_key( wp_unslash( $_GET['collection'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- navigation only.
+		$lost    = '' !== $asked && $asked !== $collection; // in the trash or deleted: the list, never another one in its place
+		$home    = '' === $collection || $lost || ! isset( $_GET['collection'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- navigation only.
 		$store   = $this->plugin->store();
 		$info    = '' !== $collection ? $store->info( $collection ) : array();
 		$layouts = array();
 		foreach ( Layouts::all() as $key => $layout ) {
-			$layouts[] = array( 'key' => $key, 'label' => $layout['label'], 'text' => $layout['text'], 'family' => (string) ( $layout['family'] ?? '' ), 'art' => (string) ( $layout['art'] ?? '' ), 'looks' => Plugin::looks_of( $layout ) ); // art: its drawing, for a layout of an add-on
+			$layouts[] = array( 'key' => $key, 'label' => $layout['label'], 'text' => $layout['text'], 'family' => (string) ( $layout['family'] ?? '' ), 'sets' => (object) ( $layout['sets'] ?? array() ), 'of' => (string) ( $layout['of'] ?? '' ), 'group' => (string) ( $layout['group'] ?? '' ), 'ask' => (string) ( $layout['ask'] ?? '' ), 'style' => (string) ( $layout['style'] ?? '' ), 'art' => (string) ( $layout['art'] ?? '' ), 'looks' => Plugin::looks_of( $layout ), 'fill' => (string) ( $layout['fill'] ?? '' ), 'guide' => array_values( (array) ( $layout['guide'] ?? array() ) ) ); // of, group, ask, style: a layout with its styles; art: its drawing, for a layout of an add-on; fill, guide: how it is filled
 		}
 		$data = array(
 			'collection' => $collection,
 			'name'       => '' !== $collection ? $store->name( $collection ) : '',
 			'home'       => $home,
+			'lost'       => $lost ? $asked : '',
 			'data'       => $this->plugin->clean( '' !== $collection ? $store->draft( $collection ) : array() ),
 			'rev'        => '' !== $collection ? $store->rev( $collection ) : 0,
 			'draft'      => (bool) ( $info['draft'] ?? false ),
 			'live'       => (bool) ( $info['live'] ?? false ),
 			'notices'    => $this->notices(),
 			'trash'      => $store->buried(),
-			'options'    => Framework\Options::for_editor( $this->plugin->options(), array() ),
+			'options'    => $this->options(),
 			'defaults'   => Framework\Options::resolve( $this->plugin->options(), array(), array() ),
 			'layouts'    => $layouts,
 			'stops'      => Layouts::stops(),
 			'kinds'      => Layouts::kinds(),
 			'styleKeys'  => Plugin::style_keys(),
 			'styles'     => $this->my_styles(),
-			'yours'      => self::yours(), // the colours of the site, chosen in Settings, as a quick style
+			'yours'      => self::yours(), // the colours of the site, chosen in the Hub, as a quick style
 			'user'       => get_current_user_id(),
 			'settings'   => current_user_can( 'manage_options' ) ? Settings::now( $this->plugin ) : null,
+			'import'     => $home ? array_map( static fn( array $s ): array => array( 'key' => $s['key'], 'label' => $s['label'], 'new' => count( array_filter( $s['popups'], static fn( array $p ): bool => ! $p['done'] && '' === $p['note'] ) ) ), ( new Import( $this->plugin ) )->lists() ) : array(), // popups of other plugins
 			'signups'    => People::allowed() ? array( 'count' => People::count() ) : null, // the email addresses: administrators only
 			'numbers'    => '' !== $collection ? Visitors::numbers( $collection ) : null,
 			'shortcode'  => '[taselo_popups collection="' . $collection . '"]',
 			'anchor'     => '#' . $collection,
-			'frame'      => add_query_arg( self::PAGE, wp_create_nonce( self::PAGE ), home_url( '/' ) ),
+			'frame'      => add_query_arg( array( self::PAGE => wp_create_nonce( self::PAGE ), 'taselo_notice' => $collection ), home_url( '/' ) ),
+			'forms'      => $home ? array() : Forms::all(), // made with form plugins, to put one in the notice
 			'path'       => '/taselo/v1/popups',
 			'site'       => home_url( '/' ),
 			'elementor'  => did_action( 'elementor/loaded' ) > 0,
@@ -324,8 +392,8 @@ final class Editor {
 	}
 
 	/**
-	 * The preview: the home page of the site, as a visitor sees it, with no notice of its own. The panel sends the
-	 * notice being made, and it is shown there at once.
+	 * The preview: a page of the site (the home page, or the one where a part is chosen) as a visitor sees it, with no
+	 * notice of its own. The panel sends the notice being made, and it is shown there at once.
 	 */
 	public function page(): void {
 		if ( ! isset( $_GET[ self::PAGE ] ) ) {
@@ -342,11 +410,26 @@ final class Editor {
 			function (): void {
 				wp_enqueue_style( 'taselo-popups-style' );
 				wp_add_inline_style( 'taselo-popups-style', Layouts::css() ); // any layout can be chosen here
+				// While moving from another plugin both are on: here only the notice being made is seen, not the popups of the other.
+				wp_add_inline_style( 'taselo-popups-style', 'body > :is(.pum, .hustle-ui, .sgpb-popup-overlay, .sgpb-popup-dialog-main-div-wrapper) { display: none !important; }' );
 				wp_enqueue_script( 'taselo-popups-view' );
 				( new Site( $this->plugin ) )->words();
 				wp_enqueue_script( 'taselo-popups-frame', $this->plugin->url( 'assets/js/tsl-editor-frame.js' ), array( 'taselo-popups-view' ), (string) $this->plugin->get( 'version' ), true );
 			}
 		);
+		add_action( 'wp_footer', array( $this, 'form' ), 0 );
+	}
+
+	/**
+	 * In the preview, the form of the notice as the site itself writes it, with the styles and scripts of its plugin:
+	 * tsl-editor-frame.js moves it in the notice.
+	 */
+	public function form(): void {
+		$id   = $this->asked( sanitize_key( wp_unslash( $_GET['taselo_notice'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- checked in page().
+		$form = null !== $id ? (string) $this->plugin->clean( $this->plugin->store()->draft( $id ) )['form'] : '';
+		if ( '' !== $form ) {
+			echo '<div id="tsl-ntc-own-form" hidden data-form="' . esc_attr( $form ) . '">' . do_shortcode( $form ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the output of the form's own plugin, as in Site::write().
+		}
 	}
 
 	/** The colours of the site (Settings, for every Taselo plugin) as a quick style, offered before those of the layout; null when there are none. */
@@ -365,7 +448,7 @@ final class Editor {
 		return array(
 			'key'    => 'yours',
 			'label'  => __( 'Your colours', 'taselo-popups' ),
-			'title'  => __( 'The colours of your site, chosen in Settings', 'taselo-popups' ),
+			'title'  => __( 'The colours of your site, chosen in the Hub', 'taselo-popups' ),
 			'values' => (object) $values,
 		);
 	}

@@ -8,7 +8,8 @@
  *   _taselo_notice_draft  the changes not published yet (JSON)
  *   _taselo_notice_rev    grows at each saving, so two people do not write over each other
  *
- * The option taselo_popups_info has a few facts of every notice (words, layouts, look), for the lists.
+ * The option taselo_popups_info has a few facts of every notice (words, layouts, look), for the lists; the option
+ * taselo_popups_order, their order, once someone has chosen one: a notice that is not in it yet comes first.
  *
  * @package Taselo\Popups
  */
@@ -25,6 +26,8 @@ final class Notice_Store extends Framework\Store {
 	private const DRAFT = '_taselo_notice_draft';
 	private const REV   = '_taselo_notice_rev';
 	private const INFO  = 'taselo_popups_info';
+	private const ORDER = 'taselo_popups_order';
+	private const LOOK  = array( 'scheme', 'bg', 'ink', 'accent', 'radius' ); // what a block takes from its notice
 
 	/** @var array<string, \WP_Post>|null */
 	private ?array $list = null;
@@ -92,9 +95,28 @@ final class Notice_Store extends Framework\Store {
 		return $out;
 	}
 
-	/** @return array<string, \WP_Post> */
+	/** @return array<string, \WP_Post> In the order chosen; the ones made since then before the others, the newest first. */
 	private function list(): array {
-		return $this->list ??= $this->read();
+		if ( null === $this->list ) {
+			$all        = $this->read();
+			$chosen     = array_intersect_key( array_flip( array_filter( (array) get_option( self::ORDER, array() ), 'is_string' ) ), $all );
+			$this->list = array_diff_key( $all, $chosen ) + array_replace( $chosen, array_intersect_key( $all, $chosen ) );
+		}
+		return $this->list;
+	}
+
+	/**
+	 * The order of the notices, from the first. When two are due at once, the one before shows.
+	 *
+	 * @param string[] $ids
+	 */
+	public function arrange( array $ids ): void {
+		$ids = array_values( array_unique( array_filter( $ids, fn( $id ): bool => is_string( $id ) && isset( $this->list()[ $id ] ) ) ) );
+		if ( array_keys( $this->list() ) !== array_map( 'strval', $ids ) ) {
+			update_option( self::ORDER, array_merge( array_map( 'strval', array_keys( array_diff_key( $this->list(), array_flip( $ids ) ) ) ), $ids ), false );
+			$this->list = null;
+			Cache::empty_all();
+		}
 	}
 
 	private function number( string $id ): int {
@@ -106,7 +128,8 @@ final class Notice_Store extends Framework\Store {
 	}
 
 	public function default_id(): string {
-		return (string) ( array_key_first( $this->list() ) ?? '' );
+		$newest = array_reduce( $this->list(), static fn( ?\WP_Post $a, \WP_Post $b ): \WP_Post => $a && $a->ID > $b->ID ? $a : $b ); // whatever their order: a block without a choice keeps its notice
+		return $newest ? $newest->post_name : '';
 	}
 
 	public function resolve( ?string $id ): string {
@@ -142,8 +165,10 @@ final class Notice_Store extends Framework\Store {
 		return (int) get_post_meta( $this->number( $id ), self::REV, true );
 	}
 
+	/** What the block says it takes from here: what the site shows, not the changes still to publish. */
 	public function looks( string $id ): array {
-		return (array) ( $this->info( $id )['look'] ?? array() );
+		$info = $this->info( $id );
+		return ! empty( $info['draft'] ) ? array_intersect_key( $this->data( $id ), array_flip( self::LOOK ) ) : (array) ( $info['look'] ?? array() );
 	}
 
 	public function envelope( ?string $id = null, ?array $data = null ): array {
@@ -186,8 +211,9 @@ final class Notice_Store extends Framework\Store {
 			$this->touch( $number );
 		}
 		$this->note( $id, $this->draft( $id ), false );
-		/** A notice is on the site: the place to empty a cache. */
+		/** A notice is on the site. */
 		do_action( 'taselo_popups_published', $id );
+		Cache::empty_all();
 	}
 
 	/** Leaves the draft. */
@@ -263,6 +289,7 @@ final class Notice_Store extends Framework\Store {
 		if ( $this->number( $id ) ) {
 			wp_update_post( array( 'ID' => $this->number( $id ), 'post_status' => self::BURIED ) );
 			$this->list = null;
+			Cache::empty_all();
 		}
 	}
 
@@ -278,6 +305,7 @@ final class Notice_Store extends Framework\Store {
 		}
 		wp_update_post( array( 'ID' => $post->ID, 'post_status' => 'publish' ) );
 		$this->list = null;
+		Cache::empty_all();
 		return isset( $this->list()[ $id ] );
 	}
 
@@ -306,7 +334,9 @@ final class Notice_Store extends Framework\Store {
 			'layouts' => array_values( Plugin::screens( $data ) ), // as visitors see them
 			'active'  => ! empty( $data['active'] ),
 			'on'      => (string) ( $data['on'] ?? 'load' ),
-			'look'    => array_intersect_key( $data, array_flip( array( 'bg', 'ink', 'accent', 'radius' ) ) ),
+			'where'   => (string) ( $data['where'] ?? 'all' ),
+			'places'  => array_map( static fn( $p ): string => ( $p['kind'] ?? '' ) . ':' . ( $p['id'] ?? '' ), (array) ( $data['places'] ?? array() ) ),
+			'look'    => array_intersect_key( $data, array_flip( self::LOOK ) ),
 			'draft'   => $draft,
 			'live'    => null !== $this->meta( $id, self::LIVE ),
 			'time'    => time(),
@@ -314,16 +344,25 @@ final class Notice_Store extends Framework\Store {
 		update_option( self::INFO, $all, false );
 	}
 
-	/** The notices on the site now, in the order of the list (the newest first): id => what the site shows. @return array<string, array<string, mixed>> */
+	/**
+	 * The notices on the site now, in the order of the list: id => what the site shows.
+	 *
+	 * @param bool $off Also the published ones that are turned off: a page may have them, with the block or the shortcode.
+	 * @return array<string, array<string, mixed>>
+	 */
 	public function on_site( bool $off = false ): array {
+		update_meta_cache( 'post', array_values( array_map( static fn( \WP_Post $p ): int => (int) $p->ID, $this->list() ) ) ); // one question to the database, not one for each
 		$out = array();
 		foreach ( array_keys( $this->list() ) as $id ) {
-			$data = $this->meta( (string) $id, self::LIVE );
-			if ( null !== $data && ( $off || ! empty( $data['active'] ) ) ) {
-				$out[ (string) $id ] = array_replace( (array) $this->plugin->get( 'defaults' ), $data );
-			}
+			$out[ (string) $id ] = $this->one_on_site( (string) $id, $off );
 		}
-		return $out;
+		return array_filter( $out, 'is_array' );
+	}
+
+	/** One of them; null when it is not on the site. @return array<string, mixed>|null */
+	public function one_on_site( string $id, bool $off = false ): ?array {
+		$data = $this->meta( $id, self::LIVE );
+		return null !== $data && ( $off || ! empty( $data['active'] ) ) ? array_replace( (array) $this->plugin->get( 'defaults' ), $data ) : null;
 	}
 
 	/** @return array<string, mixed> */

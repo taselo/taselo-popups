@@ -9,7 +9,8 @@
  * - A notice closed is remembered in this browser only (localStorage), as its rule says: a sign in the corner,
  *   the next page, the next day, a week, never. Nobody is recognised.
  * - A link to #<id of the notice>, or a click on the part chosen in Rules, always opens it.
- * - A popup takes the focus and gives it back; Escape closes; with "less movement" nothing moves by itself.
+ * - A popup takes the focus and gives it back; Escape closes; with "less movement" nothing moves by itself. While it
+ *   is open over its veil, the page behind stays where it is.
  *
  * - Days of the week and hours are those of the site (taseloNoticeSite.tz), as a shop's opening hours are.
  * - A discount code is copied with one tap; an email address is sent to the site, and who has signed up does not
@@ -18,6 +19,16 @@
  *   has logged in, and never from the panel's preview.
  *
  * The panel's preview shows a notice at once: window.taseloNotices.show( element ).
+ *
+ * An add-on, loaded before, leaves in window.taseloNoticeMore:
+ *   pick   [ ( rules, element ) => false when it is not on this page at all, not even with a link ]
+ *   start  [ ( rules, element ) => false when the notice is not for this visitor ], asked when the page opens
+ *   show   [ ( rules, element ) => false, or a promise of it ], asked when it is about to show
+ *   on     { moment: ( rules, element, go ) => calls go() when that moment comes }
+ *   tell   [ ( body, id, form ) => adds to what goes back to the site; form when it is a sign-up ]
+ * and listens to tsl-notice-in, tsl-notice-out, tsl-notice-joined (detail.answer: what the site said), and tsl-notice-here
+ * for a card in the text. tsl-notice-closing comes before a notice goes: prevented, it stays. data-stay on a notice: how
+ * many milliseconds its way out takes, when it is longer than the usual.
  */
 ( function () {
 	'use strict';
@@ -25,6 +36,7 @@
 	const KEY = 'taseloNotices';
 	const words = window.taseloNoticeWords || {};
 	const site = window.taseloNoticeSite || {};
+	const more = Object.assign( { pick: [], start: [], show: [], on: {}, tell: [] }, window.taseloNoticeMore );
 	const still = () => window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
 	const SCREENS = [ [ 'computer', '(min-width: 1025px)' ], [ 'tablet', '(min-width: 601px) and (max-width: 1024px)' ], [ 'phone', '(max-width: 600px)' ] ];
 	// What the layouts are (Layouts::kinds), those of add-ons too: they stop the visitor, take the focus, move the page.
@@ -66,6 +78,11 @@
 				room[ side ] += Math.ceil( n.box.getBoundingClientRect().height );
 			}
 		} );
+		// What is not a bar keeps clear of the bars: a sign hangs under them, a card stands over them.
+		pushing.forEach( ( n ) => {
+			n.el.style.setProperty( '--ntc-under', room.top + 'px' );
+			n.el.style.setProperty( '--ntc-over', room.bottom + 'px' );
+		} );
 		const body = document.body;
 		own || ownRoom();
 		body.classList.add( 'tsl-ntc-moves' ); // from now on the page moves smoothly, also when the bar goes
@@ -73,8 +90,6 @@
 		body.style.setProperty( '--tsl-ntc-top', room.top + 'px' );
 		body.style.setProperty( '--tsl-ntc-bottom', room.bottom + 'px' );
 	}
-	/* A bar that changes height while it is open (a countdown on two lines, a font just loaded): the room follows it. */
-	const taller = window.ResizeObserver ? new ResizeObserver( () => pushing.size && push() ) : null;
 	window.addEventListener( 'resize', () => {
 		if ( pushing.size ) {
 			ownRoom();
@@ -215,17 +230,20 @@
 	}
 
 	/* What happens, back to the site: totals only, nobody named. -------------------------------- */
-	function tell( id, what ) {
-		if ( ! id || ! site.rest || loggedIn() ) {
+	function tell( r, what, placed ) {
+		const rest = r.rest || site.rest; // a notice may come from another site
+		if ( ! r.id || ! rest || loggedIn() ) {
 			return;
 		}
-		const body = JSON.stringify( { notice: id, what } );
+		const say = Object.assign( { notice: r.id, what }, placed ? { placed: true } : {} ); // placed: a card in the text
+		more.tell.forEach( ( fn ) => fn( say, r.id ) );
+		const body = JSON.stringify( say );
 		try {
-			if ( navigator.sendBeacon && navigator.sendBeacon( site.rest + 'tell', new Blob( [ body ], { type: 'application/json' } ) ) ) {
+			if ( navigator.sendBeacon && navigator.sendBeacon( rest + 'tell', new Blob( [ body ], { type: 'application/json' } ) ) ) {
 				return;
 			}
 		} catch ( e ) {}
-		fetch( site.rest + 'tell', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true } ).catch( () => {} );
+		fetch( rest + 'tell', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true } ).catch( () => {} );
 	}
 
 	/** Closed before, and still to stay away? 'sign' when it waits in its sign. */
@@ -253,6 +271,20 @@
 			el.hidden = true;
 			return;
 		}
+		// The numbers large, what they count small after them: 3 days 06 h 25 m 08 s.
+		const part = () => {
+			const span = document.createElement( 'span' );
+			const unit = document.createElement( 'i' );
+			span.append( document.createTextNode( '' ), unit );
+			out.append( span );
+			return { span, unit };
+		};
+		out.textContent = '';
+		const parts = [ part(), part(), part(), part() ];
+		const put = ( i, number, unit ) => {
+			parts[ i ].span.firstChild.data = number;
+			parts[ i ].unit.textContent = unit;
+		};
 		const two = ( n ) => String( n ).padStart( 2, '0' );
 		const tick = () => {
 			const left = Math.max( 0, Math.floor( ( at - Date.now() ) / 1000 ) );
@@ -261,8 +293,11 @@
 				return;
 			}
 			const days = Math.floor( left / 86400 );
-			const rest = two( Math.floor( ( left % 86400 ) / 3600 ) ) + ':' + two( Math.floor( ( left % 3600 ) / 60 ) ) + ':' + two( left % 60 );
-			out.textContent = ( days ? days + ' ' + ( days === 1 ? words.day || 'day' : words.days || 'days' ) + ' ' : '' ) + rest;
+			parts[ 0 ].span.hidden = ! days;
+			put( 0, days, days === 1 ? words.day || 'day' : words.days || 'days' );
+			put( 1, two( Math.floor( ( left % 86400 ) / 3600 ) ), words.h || 'h' );
+			put( 2, two( Math.floor( ( left % 3600 ) / 60 ) ), words.m || 'm' );
+			put( 3, two( left % 60 ), words.s || 's' );
 			setTimeout( tick, 1000 - ( Date.now() % 1000 ) );
 		};
 		tick();
@@ -290,10 +325,10 @@
 					e.preventDefault();
 					this.close();
 				} else if ( e.target.closest( '[data-go]' ) ) {
-					tell( this.r.id, 'clicked' );
+					tell( this.r, 'clicked' );
 					this.close( true ); // gone where it leads: not to come back as if never seen
 				} else if ( e.target.closest( '[data-copy]' ) ) {
-					tell( this.r.id, 'clicked' );
+					tell( this.r, 'clicked' );
 				}
 			} );
 			el.addEventListener( 'keydown', ( e ) => this.keys( e ) );
@@ -332,6 +367,9 @@
 				}
 			} else if ( this.stops && stopping && stopping !== this ) {
 				stopping.close();
+				if ( stopping ) {
+					return; // it waits for an answer, and stays
+				}
 			}
 			if ( this.stops ) {
 				stopping = this;
@@ -343,7 +381,7 @@
 			this.el.hidden = false;
 			if ( ! this.told ) {
 				this.told = true;
-				tell( this.r.id, 'seen' );
+				tell( this.r, 'seen' );
 			}
 			const popup = MODAL.includes( this.layout );
 			this.box.setAttribute( 'role', popup ? 'dialog' : 'region' );
@@ -360,35 +398,33 @@
 				}
 				done = true;
 				this.aim();
+				const kept = this.el.classList.contains( 'is-in' ); // in the panel: changed in its place, not arriving
 				this.el.classList.add( 'is-in' );
-				this.el.dispatchEvent( new CustomEvent( 'tsl-notice-in', { bubbles: true, detail: { layout: this.layout } } ) ); // for the layouts of add-ons
+				this.el.dispatchEvent( new CustomEvent( 'tsl-notice-in', { bubbles: true, detail: { layout: this.layout, kept, asked: !! by && ! this.preview } } ) ); // for the layouts of add-ons
 				pushing.add( this );
-				taller && PUSH[ this.layout ] && taller.observe( this.box );
 				push();
 				hold();
 				if ( popup && ! this.preview ) {
-					const first = [ ...this.box.querySelectorAll( 'input, select, textarea, a[href], button:not(.tsl-ntc__x)' ) ].find( ( x ) => x.getClientRects().length );
-					( first || this.box ).focus( { preventScroll: true } );
+					this.box.focus( { preventScroll: true } ); // the notice itself: no ring on a button nobody reached, no keyboard up on a phone
 				}
 			};
 			requestAnimationFrame( go );
 			setTimeout( go, 50 );
 		}
 
-		/** Closed by the visitor. went: through its button, to where it leads. */
-		close( went ) {
-			if ( ! this.open ) {
-				return;
+		/** Closed by the visitor. went: through its button, to where it leads. aside: only out of the way for now, nothing to remember. */
+		close( went, aside ) {
+			if ( ! this.open || ! this.el.dispatchEvent( new CustomEvent( 'tsl-notice-closing', { bubbles: true, cancelable: true, detail: { layout: this.layout, went: !! went, aside: !! aside } } ) ) ) {
+				return; // an add-on keeps it open: a question still to answer
 			}
 			this.open = false;
 			if ( ! went ) {
-				tell( this.r.id, 'closed' );
+				tell( this.r, 'closed' );
 			}
 			this.el.classList.remove( 'is-in' );
 			this.aim( false );
-			this.el.dispatchEvent( new CustomEvent( 'tsl-notice-out', { bubbles: true, detail: { layout: this.layout } } ) );
+			this.el.dispatchEvent( new CustomEvent( 'tsl-notice-out', { bubbles: true, detail: { layout: this.layout, went: !! went, aside: !! aside } } ) );
 			pushing.delete( this );
-			taller && taller.unobserve( this.box );
 			push();
 			this.el.style.removeProperty( '--pull' );
 			const end = () => {
@@ -400,9 +436,9 @@
 					}
 				}
 			};
-			still() ? end() : setTimeout( end, 560 );
+			still() ? end() : setTimeout( end, Math.max( 560, parseInt( this.el.getAttribute( 'data-stay' ), 10 ) || 0 ) ); // data-stay: of a layout that takes longer to go
 			const joined = !! ( this.r.id && ( memory.get( this.r.id ) || {} ).joined );
-			if ( this.r.id && this.r.again !== 'page' && ! joined ) {
+			if ( this.r.id && this.r.again !== 'page' && ! joined && ! aside ) {
 				memory.set( this.r.id, { at: Date.now() } );
 			}
 			if ( this.r.again === 'sign' && ! went && ! joined ) {
@@ -438,7 +474,7 @@
 			const part = this.el.getAttribute( 'data-at' ) && safeQuery( this.el.getAttribute( 'data-at' ) );
 			const place = () => {
 				waiting = false;
-				const r = part && part.isConnected ? part.getBoundingClientRect() : null;
+				const r = part && part.isConnected ? boundsOf( part ) : null;
 				const loose = ! r || ( ! r.width && ! r.height );
 				this.el.classList.toggle( 'is-loose', loose );
 				if ( loose ) {
@@ -499,7 +535,7 @@
 				return;
 			}
 			// In a popup the focus goes round inside it.
-			const all = [ ...this.box.querySelectorAll( 'a[href], button, input, select, textarea, iframe, [tabindex]:not([tabindex="-1"])' ) ].filter( ( x ) => x.getClientRects().length && ! x.disabled );
+			const all = [ ...this.box.querySelectorAll( 'a[href], button, input, select, textarea, iframe, [tabindex]:not([tabindex="-1"])' ) ].filter( ( x ) => x.getClientRects().length && ! x.disabled && ! x.closest( '[inert]' ) );
 			if ( ! all.length ) {
 				e.preventDefault();
 				return;
@@ -560,7 +596,7 @@
 				document.addEventListener( 'click', ( e ) => {
 					const a = e.target.closest( 'a[href]' );
 					const mine = a && ( a.getAttribute( 'href' ) === '#' + r.id || ( a.hash === '#' + r.id && a.origin === location.origin && a.pathname === location.pathname && a.search === location.search ) ); // also with the whole address of this page before it
-					const part = r.on === 'click' && r.target && safeClosest( e.target, r.target );
+					const part = ( r.on === 'click' && r.target && safeClosest( e.target, r.target ) ) || ( r.links && safeClosest( e.target, r.links ) ); // links: of the plugin it was copied from
 					if ( ( mine || part ) && ! this.el.contains( e.target ) ) {
 						e.preventDefault();
 						this.show( true );
@@ -569,6 +605,9 @@
 				const asked = () => window.location.hash === '#' + r.id && this.show( true );
 				window.addEventListener( 'hashchange', asked );
 				asked();
+			}
+			if ( more.start.some( ( fn ) => fn( r, this.el ) === false ) ) {
+				return;
 			}
 			if ( r.on === 'click' || ! inItsDays( r ) || ! inItsHours( r ) || ( r.who === 'in' && ! loggedIn() ) || ( r.who === 'out' && loggedIn() ) ) {
 				return;
@@ -581,12 +620,20 @@
 			if ( gone ) {
 				return;
 			}
-			const go = () => {
-				if ( ! this.been && ! away( r ) ) { // opened with a link before its moment came: closed, or signed up, it does not come again by itself
-					this.show();
+			photosSoon( this.el );
+			const go = async () => {
+				if ( this.been || away( r ) ) {
+					return true; // opened with a link before its moment came: closed, or signed up, it does not come again by itself
 				}
+				if ( more.show.length && ( await Promise.all( more.show.map( ( fn ) => fn( r, this.el ) ) ) ).includes( false ) ) {
+					return false;
+				}
+				this.show();
+				return true;
 			};
-			if ( r.on === 'scroll' ) {
+			if ( more.on[ r.on ] ) {
+				more.on[ r.on ]( r, this.el, go );
+			} else if ( r.on === 'scroll' ) {
 				const check = () => {
 					const high = document.documentElement.scrollHeight - window.innerHeight;
 					if ( high <= 0 || window.scrollY / high >= ( r.scroll || 50 ) / 100 ) {
@@ -606,7 +653,7 @@
 						seen.disconnect();
 						go();
 					}
-				}, { threshold: 0.25 } );
+				}, { threshold: Math.min( 0.25, 0.25 * window.innerHeight / Math.max( 1, part.offsetHeight ) ) } ); // a part of it, but never more than a screen can hold: a tall one would never be seen
 				seen.observe( part );
 			} else if ( r.on === 'idle' ) {
 				let timer = 0;
@@ -624,10 +671,12 @@
 				if ( ! window.matchMedia( '(pointer: fine)' ).matches ) {
 					return;
 				}
-				const out = ( e ) => {
+				const out = async ( e ) => {
 					if ( ! e.relatedTarget && e.clientY <= 0 ) {
 						document.removeEventListener( 'mouseout', out );
-						go();
+						if ( ! await go() ) {
+							document.addEventListener( 'mouseout', out ); // not now (an add-on said so): perhaps the next time
+						}
 					}
 				};
 				setTimeout( () => document.addEventListener( 'mouseout', out ), 3000 ); // not as soon as the page opens
@@ -653,9 +702,24 @@
 	}
 
 	const loggedIn = () => document.body.classList.contains( 'logged-in' );
+	/** Where a part is: for a heading or a paragraph where its words are, not the empty width beside them. */
+	function boundsOf( part ) {
+		if ( part.matches( 'h1, h2, h3, h4, h5, h6, p, li' ) && part.textContent.trim() ) {
+			const words = document.createRange();
+			words.selectNodeContents( part );
+			const r = words.getBoundingClientRect();
+			if ( r.width && r.height ) {
+				return r;
+			}
+		}
+		return part.getBoundingClientRect();
+	}
+
+	/** The part of the page a rule names: the one that is seen, where a menu is there twice, for a wide and a narrow screen. */
 	function safeQuery( selector ) {
 		try {
-			return document.querySelector( selector );
+			const all = [ ...document.querySelectorAll( selector ) ].filter( ( x ) => ! x.closest( '.tsl-ntc' ) );
+			return all.find( ( x ) => x.getClientRects().length ) || all[ 0 ] || null;
 		} catch ( e ) {
 			return null;
 		}
@@ -668,8 +732,26 @@
 		}
 	}
 
+	/* A heading of a notice is written as the headings of the site are: their typeface and weight, read from the page. */
+	let dressed = false;
+	function dress() {
+		if ( dressed ) {
+			return;
+		}
+		dressed = true;
+		const h = document.createElement( 'h2' );
+		h.style.cssText = 'position:absolute;visibility:hidden';
+		h.textContent = 'a';
+		document.body.append( h );
+		const look = window.getComputedStyle( h );
+		document.documentElement.style.setProperty( '--tsl-ntc-head', look.fontFamily );
+		document.documentElement.style.setProperty( '--tsl-ntc-head-weight', look.fontWeight );
+		h.remove();
+	}
+
 	const notices = new Map();
 	function wake( el ) {
+		dress();
 		if ( ! notices.has( el ) ) {
 			notices.set( el, new Notice( el ) );
 		}
@@ -725,6 +807,40 @@
 		}
 	} );
 
+	/** Signed up: the thanks in place of the form, and the gift, which was not in the page before. */
+	function thank( form, answer, quiet ) {
+		const el = form.closest( '.tsl-ntc' );
+		const said = form.querySelector( '.tsl-ntc__said' );
+		const thanks = form.querySelector( '.tsl-ntc__thanks' );
+		[ ...form.children ].forEach( ( x ) => x !== thanks && x !== said && ( x.hidden = true ) );
+		thanks.hidden = false; // focused just below, so it is read out too
+		if ( answer.sent ) {
+			const sent = document.createElement( 'span' );
+			sent.className = 'tsl-ntc__sent';
+			sent.textContent = answer.sent;
+			thanks.append( ' ', sent );
+		}
+		if ( answer.gift ) {
+			form.insertAdjacentHTML( 'afterend', answer.gift );
+			const text = el.querySelector( '.tsl-ntc__text' );
+			if ( text ) {
+				text.hidden = true; // it asked to sign up
+			}
+			if ( notices.has( el ) ) {
+				el.dispatchEvent( new CustomEvent( 'tsl-notice-gift', { bubbles: true, detail: { layout: notices.get( el ).layout } } ) ); // a layout that does something with a code finds it now
+			}
+		}
+		if ( ! quiet ) {
+			thanks.setAttribute( 'tabindex', '-1' );
+			thanks.focus( { preventScroll: true } );
+		}
+	}
+	/** In the panel nothing is sent: the notice carries what the site would answer. */
+	function sampleGift( form ) {
+		const sample = form.querySelector( 'template[data-gift]' );
+		return sample ? JSON.parse( sample.getAttribute( 'data-gift' ) ) : {};
+	}
+
 	/* An email address, sent to the site. ------------------------------------------------------ */
 	document.addEventListener( 'submit', async ( e ) => {
 		const form = e.target.closest && e.target.closest( '.tsl-ntc form[data-join]' );
@@ -733,6 +849,9 @@
 		}
 		e.preventDefault();
 		const said = form.querySelector( '.tsl-ntc__said' );
+		const from = form.closest( '.tsl-ntc' );
+		const own = ( notices.has( from ) && notices.get( from ).r ) || {};
+		const rest = own.rest || site.rest;
 		const email = form.elements.email;
 		const agree = form.elements.agree;
 		const say = ( text, field ) => {
@@ -750,33 +869,36 @@
 		if ( ! agree.checked ) {
 			return say( words.agree || 'Tick the box to agree first.', agree );
 		}
-		if ( form.classList.contains( 'is-busy' ) || ! site.rest ) {
+		if ( form.classList.contains( 'is-busy' ) || ! rest ) {
 			return;
 		}
 		form.classList.add( 'is-busy' );
 		say( '' );
-		const id = form.getAttribute( 'data-join' );
+		const id = own.id || form.getAttribute( 'data-join' );
+		const extra = {};
+		more.tell.forEach( ( fn ) => fn( extra, id, form ) );
 		try {
+			await new Promise( ( done ) => setTimeout( done, Math.max( 0, 2100 - performance.now() ) ) ); // the site takes a form filled in less than two seconds for a machine
 			// In the panel's preview nothing is sent: it only shows what visitors see once signed up.
-			const r = id === 'preview' ? { ok: true, json: async () => ( {} ) } : await fetch( site.rest + 'join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify( {
+			const r = id === 'preview' ? { ok: true, json: async () => ( {} ) } : await fetch( rest + 'join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify( Object.assign( extra, {
 				notice: id,
 				email: email.value.trim(),
 				name: form.elements.name ? form.elements.name.value.trim() : '',
 				agree: true,
 				website: form.elements.website ? form.elements.website.value : '',
 				page: location.href,
-			} ) } );
+				took: Math.round( performance.now() ),
+				in: loggedIn(), // the shop trying its own form: kept, not counted
+				lang: form.getAttribute( 'data-lang' ) || '',
+			} ) ) } );
 			const answer = await r.json().catch( () => ( {} ) );
 			if ( ! r.ok ) {
-				throw new Error( answer.message || '' );
+				throw new Error( /^taselo_/.test( answer.code || '' ) ? answer.message : '' ); // WordPress's own refusals say nothing to a visitor
 			}
-			const thanks = form.querySelector( '.tsl-ntc__thanks' );
-			[ ...form.children ].forEach( ( x ) => x !== thanks && x !== said && ( x.hidden = true ) );
-			thanks.hidden = false; // focused just below, so it is read out too
-			thanks.setAttribute( 'tabindex', '-1' );
-			thanks.focus( { preventScroll: true } );
+			thank( form, id === 'preview' ? sampleGift( form ) : answer );
 			if ( id && id !== 'preview' ) {
 				memory.set( id, { at: Date.now(), joined: true } );
+				form.dispatchEvent( new CustomEvent( 'tsl-notice-joined', { bubbles: true, detail: { id, answer } } ) );
 			}
 		} catch ( err ) {
 			say( err.message || words.wrong || 'It did not work. Try again.' );
@@ -794,31 +916,91 @@
 			n.show( true );
 			return n;
 		},
-		/** Closed: for the layouts of add-ons. by itself: it went on its own, not closed by the visitor (not counted). */
-		close( el, byItself ) {
+		/** Closed: for the layouts of add-ons. by itself: it went on its own, not closed by the visitor (not counted). aside: it may come back on this page. */
+		close( el, byItself, aside ) {
 			if ( notices.has( el ) ) {
-				notices.get( el ).close( !! byItself );
+				notices.get( el ).close( !! byItself, !! aside );
+			}
+		},
+		/** The panel's preview: as it is once signed up. */
+		thank( el ) {
+			const form = el.querySelector( 'form[data-join]' );
+			if ( form ) {
+				thank( form, sampleGift( form ), true );
+			}
+		},
+		/** Something the visitor did in a part an add-on put there ('clicked'), counted with the rest. */
+		told( el, what ) {
+			tell( wake( el ).r, what );
+		},
+		/** Opened, as a link to it does. */
+		open( el ) {
+			wake( el ).show( true );
+		},
+		/** A notice written in the page after it was read: from now on it follows its rules. */
+		start( el ) {
+			if ( ! notices.has( el ) ) {
+				begin( [ el ] );
 			}
 		},
 	};
 
-	function begin() {
-		wpbar();
-		document.querySelectorAll( '.tsl-ntc:not(.tsl-ntc--here)[data-rules]' ).forEach( ( el ) => {
+	/** The photos of a notice that will come: once the page itself has loaded, so they are there when it arrives. */
+	function photosSoon( el ) {
+		const get = () => ( window.requestIdleCallback || setTimeout )( () => el.querySelectorAll( 'img[loading="lazy"]' ).forEach( ( img ) => { img.loading = 'eager'; } ) );
+		document.readyState === 'complete' ? get() : window.addEventListener( 'load', get, { once: true } );
+	}
+
+	function begin( list ) {
+		list.forEach( ( el ) => {
+			if ( notices.has( el ) ) {
+				return;
+			}
 			const n = wake( el );
-			if ( n.r.id ) {
+			if ( n.r.id && ! more.pick.some( ( fn ) => fn( n.r, el ) === false ) ) {
 				n.start();
 			}
 		} );
 	}
-	document.readyState === 'loading' ? document.addEventListener( 'DOMContentLoaded', begin ) : begin();
+	const all = () => {
+		wpbar();
+		begin( document.querySelectorAll( '.tsl-ntc:not(.tsl-ntc--here)[data-rules]' ) );
+	};
+	document.readyState === 'loading' ? document.addEventListener( 'DOMContentLoaded', all ) : all();
+
+	/** A card in the text counts as the others do: once when it is seen, and at each click. */
+	function counted( el ) {
+		let r = {};
+		try {
+			r = JSON.parse( el.dataset.rules || '{}' );
+		} catch ( e ) {}
+		if ( ! r.id || el.tslCounted ) {
+			return;
+		}
+		el.tslCounted = true;
+		el.addEventListener( 'click', ( e ) => e.target.closest( '[data-go], [data-copy]' ) && tell( r, 'clicked', true ) );
+		if ( window.IntersectionObserver ) {
+			const eye = new IntersectionObserver( ( all ) => {
+				if ( all.some( ( x ) => x.isIntersecting ) ) {
+					eye.disconnect();
+					tell( r, 'seen', true );
+				}
+			}, { threshold: 0.4 } );
+			eye.observe( el );
+		}
+	}
 
 	/* The block and the shortcode: <tsl-popups>, a notice in the text. Its countdown runs, its video is there. */
 	if ( window.customElements && ! window.customElements.get( 'tsl-popups' ) ) {
 		window.customElements.define( 'tsl-popups', class extends HTMLElement {
 			connectedCallback() {
+				dress();
 				this.querySelectorAll( '.tsl-ntc__clock' ).forEach( clock );
-				this.querySelectorAll( '.tsl-ntc' ).forEach( film );
+				this.querySelectorAll( '.tsl-ntc' ).forEach( ( el ) => {
+					film( el );
+					counted( el );
+					el.dispatchEvent( new CustomEvent( 'tsl-notice-here', { bubbles: true } ) ); // for the parts of add-ons
+				} );
 			}
 		} );
 	}

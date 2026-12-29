@@ -3,7 +3,7 @@
 	"apiVersion": 3,
 	"name": "taselo/popups",
 	"title": "Taselo Popups",
-	"category": "taselo",
+	"category": "taselo-popups",
 	"description": "A notice of Taselo Popups placed in the page, as a card in the text.",
 	"keywords": [ "taselo", "notice", "announcement", "popup" ],
 	"textdomain": "taselo-popups",

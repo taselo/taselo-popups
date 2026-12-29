@@ -10,7 +10,7 @@
 	--ntc-ink: #ffffff;
 	--ntc-accent: #f59e0b;
 	--ntc-on: #0a0a0a;
-	--ntc-radius: 16px;
+	--ntc-radius: 24px;
 	--ntc-btn: 999px;
 	--ntc-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 	position: fixed;
@@ -20,6 +20,19 @@
 	font-size: var(--ntc-size, 16px);
 	line-height: 1.45;
 	text-align: start;
+}
+/* A notice that follows the device: white, or these when it is set to dark. Over the colours in its style attribute. */
+:is(.tsl-ntc, .tsl-ntc__sign)[data-scheme="device"] {
+	color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+	:is(.tsl-ntc, .tsl-ntc__sign)[data-scheme="device"] {
+		--ntc-bg: #17191e !important;
+		--ntc-ink: #e9ebef !important;
+		--ntc-accent: var(--ntc-night) !important;
+		--ntc-on: var(--ntc-night-on) !important;
+		color-scheme: dark;
+	}
 }
 .tsl-ntc[hidden],
 .tsl-ntc [hidden] {
@@ -53,6 +66,18 @@
 .tsl-ntc[data-flat] .tsl-ntc__box {
 	--ntc-shadow: none;
 }
+/* What an add-on puts over the background, under the words. */
+.tsl-ntc__box:has(> .tsl-ntc__behind) {
+	isolation: isolate;
+}
+.tsl-ntc__behind {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	overflow: hidden;
+	border-radius: inherit;
+	pointer-events: none;
+}
 .tsl-ntc__words {
 	display: flex;
 	flex-direction: column;
@@ -62,12 +87,16 @@
 .tsl-ntc .tsl-ntc__title {
 	margin: 0;
 	color: inherit;
-	font-size: 1.3em;
-	font-weight: 700;
-	line-height: 1.2;
+	font-family: var(--tsl-ntc-head, inherit); /* as the headings of the site */
+	font-size: calc(1.5em * var(--ntc-fit, 1));
+	font-weight: var(--tsl-ntc-head-weight, 700);
+	letter-spacing: -0.02em;
+	line-height: 1.08;
+	text-wrap: balance;
 }
 .tsl-ntc__text {
 	min-width: 0;
+	text-wrap: pretty;
 }
 .tsl-ntc__text > * {
 	margin: 0;
@@ -110,16 +139,16 @@
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 10px;
-	margin: 4px 0 0;
+	gap: 6px 22px;
+	margin: 6px 0 0;
 }
 .tsl-ntc .tsl-ntc__btn {
 	display: inline-flex;
 	min-width: 6.5em; /* a short word still makes a button of a good size */
 	align-items: center;
 	justify-content: center;
-	min-height: 44px;
-	padding: 10px 22px;
+	min-height: 50px;
+	padding: 10px 26px;
 	border: 2px solid var(--ntc-accent);
 	border-radius: var(--ntc-btn);
 	background: var(--ntc-accent);
@@ -139,9 +168,20 @@
 	transform: scale(0.97);
 }
 .tsl-ntc .tsl-ntc__btn.is-second {
-	border-color: currentColor;
+	min-width: 0;
+	min-height: 44px;
+	padding: 8px 0;
+	border-color: transparent;
+	border-radius: 4px;
 	background: transparent;
 	color: inherit;
+	font-weight: 500;
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.3em;
+}
+.tsl-ntc .tsl-ntc__btn.is-second:hover {
+	text-decoration-thickness: 2px;
 }
 .tsl-ntc__form {
 	min-width: 0;
@@ -174,36 +214,79 @@
 .tsl-ntc.tsl-ntc .tsl-ntc__form :is(label, legend, .wpforms-field-label, .wpforms-field-sublabel) {
 	color: inherit;
 }
-.tsl-ntc.tsl-ntc .tsl-ntc__form :is(input[type="submit"], button[type="submit"]) {
+.tsl-ntc.tsl-ntc .tsl-ntc__form :is(input[type="submit"], button[type="submit"], button[class*="submit"]:not([type="button"])) {
 	min-height: 44px;
 	padding: 10px 24px;
 	border: 0;
 	border-radius: var(--ntc-btn);
-	background: var(--ntc-accent);
-	color: var(--ntc-on);
+	background: var(--ntc-accent) !important; /* WPForms and others colour theirs with longer selectors */
+	color: var(--ntc-on) !important;
 	font: inherit;
 	font-weight: 600;
 	cursor: pointer;
 }
+/* SureForms draws its form in colours of its own, on white: here the ones of the notice. */
+.tsl-ntc .tsl-ntc__form .srfm-form-container {
+	--srfm-bg-color: transparent !important;
+	--srfm-color-scheme-primary: var(--ntc-accent) !important;
+	--srfm-color-scheme-text-on-primary: var(--ntc-on) !important;
+	--srfm-color-scheme-text: var(--ntc-ink) !important;
+	--srfm-color-input-label: var(--ntc-ink) !important;
+	--srfm-color-input-text: var(--ntc-ink) !important;
+	--srfm-color-input-description: color-mix(in srgb, var(--ntc-ink) 75%, var(--ntc-bg)) !important;
+	--srfm-color-input-placeholder: color-mix(in srgb, var(--ntc-ink) 65%, var(--ntc-bg)) !important;
+	--srfm-color-input-prefix: color-mix(in srgb, var(--ntc-ink) 75%, var(--ntc-bg)) !important;
+	--srfm-color-input-background: color-mix(in srgb, var(--ntc-bg) 88%, var(--ntc-ink)) !important;
+	--srfm-color-input-background-hover: color-mix(in srgb, var(--ntc-bg) 84%, var(--ntc-ink)) !important;
+	--srfm-color-input-border: color-mix(in srgb, var(--ntc-ink) 45%, var(--ntc-bg)) !important;
+	--srfm-color-input-border-hover: var(--ntc-accent) !important;
+	--srfm-color-multi-choice-svg: var(--ntc-ink) !important;
+	--srfm-dropdown-option-text-color: var(--ntc-ink) !important;
+	--srfm-dropdown-option-selected-text: var(--ntc-ink) !important;
+	--srfm-dropdown-placeholder-color: color-mix(in srgb, var(--ntc-ink) 65%, var(--ntc-bg)) !important;
+	--srfm-dropdown-icon-color: var(--ntc-ink) !important;
+	background: transparent !important;
+	color: var(--ntc-ink);
+}
+/* Everest Forms keeps a margin inside its rows: its fields stand in line with the words. */
+.tsl-ntc .tsl-ntc__form :is(.evf-frontend-grid, .evf-submit-container) {
+	padding-inline: 0 !important;
+}
+/* The countdown: the numbers are what is read, what they count is small after them. */
 .tsl-ntc__clock {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: baseline;
-	gap: 6px;
+	gap: 4px 12px;
+	margin: 0;
 	font-variant-numeric: tabular-nums;
 }
 .tsl-ntc__clock b {
-	padding: 3px 8px;
-	border-radius: 8px;
-	background: color-mix(in srgb, currentColor 16%, transparent);
-	font-weight: 700;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 0.34em;
+	font-family: var(--tsl-ntc-head, inherit);
+	font-size: 1.5em;
+	font-weight: var(--tsl-ntc-head-weight, 700);
+	line-height: 1.1;
+	letter-spacing: -0.02em;
 	white-space: nowrap;
 }
-.tsl-ntc__clock span {
+.tsl-ntc__clock i {
+	margin-inline-start: 0.14em;
+	font-family: var(--tsl-ntc-text, inherit);
+	font-size: max(12px, 0.42em);
+	font-style: normal;
+	font-weight: 500;
+	letter-spacing: 0;
+	opacity: 0.85;
+}
+.tsl-ntc__clock > span {
 	opacity: 0.85;
 }
 /* A discount code: one tap copies it. */
 .tsl-ntc__code {
+	white-space: nowrap;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -259,54 +342,87 @@
 	clip: rect(0 0 0 0);
 	white-space: nowrap;
 }
-/* An email address: the field and its button on one line, the box to tick under them. */
+/* An email address: the field with its button inside, the box to tick under them. */
 .tsl-ntc__join {
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
+	gap: 12px;
 	min-width: 0;
-	margin: 2px 0 0;
+	margin: 6px 0 0;
 }
 .tsl-ntc__fields {
+	--field: #ffffff;
 	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
+	padding: 5px;
+	border-radius: min(var(--ntc-btn), 32px);
+	background: var(--field);
+	color: #0a0a0a;
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--ntc-ink) 18%, transparent);
 }
-.tsl-ntc__field {
+.tsl-ntc[data-pale] .tsl-ntc__fields { /* a pale button would not show on white */
+	--field: color-mix(in srgb, var(--ntc-bg) 84%, var(--ntc-ink));
+	color: var(--ntc-ink);
+}
+.tsl-ntc .tsl-ntc__field { /* a label: themes set the size and the colour of labels */
 	display: flex;
-	flex: 1 1 180px;
+	flex: 1 1 auto;
 	min-width: 0;
 	margin: 0;
+	color: inherit;
+	font: inherit;
 }
 .tsl-ntc .tsl-ntc__field input {
 	width: 100%;
-	min-height: 44px;
+	height: auto;
+	min-width: 0;
+	min-height: 48px;
 	margin: 0;
-	padding: 10px 16px;
-	border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
-	border-radius: var(--ntc-btn);
-	background: color-mix(in srgb, var(--ntc-bg) 88%, currentColor);
+	padding: 8px 8px 8px 20px;
+	border: 0;
+	border-radius: min(var(--ntc-btn), 28px);
+	background: transparent;
 	color: inherit;
 	font: inherit;
+	font-size: max(16px, 1em); /* smaller, an iPhone zooms the page in */
 	box-shadow: none;
 }
 .tsl-ntc .tsl-ntc__field input::placeholder {
 	color: inherit;
-	opacity: 0.6;
+	opacity: 0.65;
 }
-.tsl-ntc .tsl-ntc__field input:focus {
-	border-color: var(--ntc-accent);
+.tsl-ntc.tsl-ntc .tsl-ntc__field input:focus {
 	outline: none;
+	background: transparent;
+	color: inherit;
+}
+.tsl-ntc__fields:focus-within {
+	box-shadow: 0 0 0 3px var(--ntc-accent);
 }
 .tsl-ntc .tsl-ntc__field input[aria-invalid="true"],
 .tsl-ntc .tsl-ntc__agree input[aria-invalid="true"] {
 	outline: 2px solid #ef4444;
 	outline-offset: 2px;
 }
-.tsl-ntc__join .tsl-ntc__btn {
-	flex: 1 0 auto; /* under the fields, when they leave it no room: as wide as they are */
+.tsl-ntc__fields .tsl-ntc__btn {
+	flex: none;
 }
-.tsl-ntc__agree {
+/* The name too, or a long button: one under the other, each with its own ground. */
+.tsl-ntc__fields.is-stack {
+	flex-direction: column;
+	gap: 8px;
+	padding: 0;
+	background: none;
+	box-shadow: none;
+}
+.tsl-ntc__fields.is-stack .tsl-ntc__field {
+	border-radius: min(var(--ntc-btn), 28px);
+	background: var(--field);
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--ntc-ink) 18%, transparent);
+}
+.tsl-ntc__fields.is-stack .tsl-ntc__field:focus-within {
+	box-shadow: 0 0 0 3px var(--ntc-accent);
+}
+.tsl-ntc .tsl-ntc__agree {
 	display: flex;
 	align-items: flex-start;
 	gap: 10px;
@@ -314,6 +430,7 @@
 	font-size: 0.85em;
 	line-height: 1.35;
 	cursor: pointer;
+	color: inherit; /* some themes give every label their own colour */
 }
 .tsl-ntc .tsl-ntc__agree input {
 	flex: none;
@@ -348,7 +465,7 @@
 	font-size: 1.05em;
 	font-weight: 700;
 }
-.tsl-ntc__thanks:focus {
+.tsl-ntc .tsl-ntc__thanks.tsl-ntc__thanks:focus {
 	outline: none;
 }
 .tsl-ntc__join.is-busy .tsl-ntc__btn {
@@ -383,7 +500,6 @@
 }
 .tsl-ntc .tsl-ntc__x:hover {
 	opacity: 1;
-	background: color-mix(in srgb, currentColor 14%, transparent);
 }
 .tsl-ntc__x svg,
 .tsl-ntc__sign svg,
@@ -404,6 +520,9 @@
 		inset-inline-end: 4px;
 	}
 }
+.tsl-ntc .tsl-ntc__box:focus {
+	outline: none;
+}
 .tsl-ntc :focus-visible {
 	outline: 2px solid currentColor;
 	outline-offset: 2px;
@@ -413,7 +532,7 @@
 	outline-offset: 3px;
 }
 
-/* A closed notice can wait in a small sign in the corner, instead of coming back by itself. */
+/* A closed notice can wait in a small sign in the corner, instead of coming back by itself. It stands after its notice, not in it. */
 .tsl-ntc-all .tsl-ntc__sign.tsl-ntc__sign {
 	position: fixed;
 	inset-inline-start: 18px;
@@ -506,13 +625,24 @@ body.tsl-ntc-push {
 .tsl-ntc[data-sample] .tsl-ntc__words, .tsl-ntc[data-sample] .tsl-ntc__run { opacity: 0.5; }
 
 /* A theme's own look for buttons (a border, its colour) never reaches the notice's small buttons. */
-.tsl-ntc :is(.tsl-ntc__x, .tsl-ntc__pause, .tsl-ntc__sign) {
+.tsl-ntc :is(.tsl-ntc__x, .tsl-ntc__pause) {
 	border: 0;
 	box-shadow: none;
 	text-transform: none;
 	line-height: 1;
 }
-.tsl-ntc :is(.tsl-ntc__x, .tsl-ntc__pause) {
-	background: transparent;
+/* Nor its colours under the mouse or the focus: a layout gives the cross its disc with --x and --x-ink, the code its ground with --copy. */
+.tsl-ntc.tsl-ntc :is(.tsl-ntc__x, .tsl-ntc__pause) {
+	background-color: var(--x, transparent);
+	color: var(--x-ink, inherit);
+}
+.tsl-ntc.tsl-ntc :is(.tsl-ntc__x, .tsl-ntc__pause):hover {
+	background-color: color-mix(in srgb, currentColor 14%, var(--x, transparent));
+}
+.tsl-ntc.tsl-ntc .tsl-ntc__copy {
+	background-color: var(--copy, color-mix(in srgb, currentColor 8%, transparent));
 	color: inherit;
+}
+.tsl-ntc__sent {
+	font-weight: 400;
 }

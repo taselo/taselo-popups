@@ -1,21 +1,52 @@
-/* A pill over the foot of the page: it covers little. */
-.tsl-here { left: 14px; right: 14px; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; justify-content: center; }
-.tsl-here .tsl-ntc__box { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; padding: 10px 56px 10px 16px; text-align: center; }
-.tsl-here .tsl-ntc__pic, .tsl-here .tsl-ntc__video, .tsl-here .tsl-ntc__form, .tsl-here .tsl-ntc__join { display: none; }
-.tsl-here .tsl-ntc__words { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; }
-.tsl-here .tsl-ntc__title { font-size: 1em; }
+/* A pill over the foot of the page: a round picture, the words, one button. It covers little. */
+.tsl-here { left: 14px; right: 14px; bottom: calc(max(20px, env(safe-area-inset-bottom)) + var(--ntc-over, 0px)); display: flex; justify-content: center; transition: bottom 0.45s var(--ntc-ease); }
+.tsl-here .tsl-ntc__box { flex-direction: row; align-items: center; gap: 16px; width: max-content; max-width: min(var(--ntc-width, 820px), 100%); min-height: 80px; padding-block: 9px; padding-inline: 28px 60px; border-radius: min(var(--ntc-radius), 28px); opacity: 0; transform: translateY(160%); transition: transform 0.6s var(--ntc-ease), opacity 0.35s; }
+.tsl-here.is-in .tsl-ntc__box { opacity: 1; transform: none; }
+.tsl-here:not([data-pic="none"]) .tsl-ntc__box { padding-inline-start: 9px; }
+.tsl-here .tsl-ntc__pic { flex: none; width: 68px; height: 68px; border-radius: min(var(--ntc-radius), 20px); }
+.tsl-here .tsl-ntc__pic img { height: 100%; max-height: none; }
+.tsl-here .tsl-ntc__video, .tsl-here .tsl-ntc__form, .tsl-here .tsl-ntc__join { display: none; }
+.tsl-here .tsl-ntc__words { display: grid; grid-template-columns: minmax(0, auto) auto; align-items: center; gap: 2px 26px; }
+.tsl-here .tsl-ntc__words > * { grid-column: 1; }
+.tsl-here .tsl-ntc__title { font-size: max(1.05em, 1.6em * var(--ntc-fit, 1)); line-height: 1.05; }
+.tsl-here .tsl-ntc__text { font-size: 0.95em; line-height: 1.35; }
 .tsl-here .tsl-ntc__text > * + * { display: none; }
-.tsl-here .tsl-ntc__go { margin: 0; gap: 8px; }
-.tsl-here .tsl-ntc__btn { min-height: 38px; padding: 6px 16px; }
-.tsl-here .tsl-ntc__clock b { padding: 2px 6px; }
-.tsl-here .tsl-ntc__x { top: 50%; translate: 0 -50%; }
-.tsl-here .tsl-ntc__box { width: max-content; max-width: min(var(--ntc-width, 760px), 100%); padding-inline-start: 22px; border-radius: min(28px, calc(var(--ntc-radius) * 2)); transform: translateY(160%); opacity: 0; transition: transform 0.5s var(--ntc-ease), opacity 0.35s; }
-.tsl-here.is-in .tsl-ntc__box { transform: none; opacity: 1; }
+.tsl-here .tsl-ntc__go { grid-column: 2; grid-row: 1 / span 4; flex-wrap: nowrap; gap: 16px; margin: 0; }
+.tsl-here .tsl-ntc__btn { min-height: 48px; padding-inline: 22px; white-space: nowrap; }
+.tsl-here .tsl-ntc__btn.is-second { padding-inline: 0; }
+.tsl-here .tsl-ntc__x { top: 50%; inset-inline-end: 10px; width: 44px; height: 44px; margin-top: -22px; }
+@media (max-width: 600px) {
+	.tsl-here { bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--ntc-over, 0px)); }
+	.tsl-here .tsl-ntc__box { gap: 12px; min-height: 72px; padding-inline: 20px 46px; }
+	.tsl-here:not([data-pic="none"]) .tsl-ntc__box { padding-inline-start: 8px; }
+	.tsl-here .tsl-ntc__pic { width: 56px; height: 56px; }
+	.tsl-here .tsl-ntc__words { gap: 2px 14px; }
+	.tsl-here .tsl-ntc__title { font-size: 1.1em; letter-spacing: -0.03em; }
+	.tsl-here .tsl-ntc__title ~ .tsl-ntc__text, .tsl-here .tsl-ntc__btn.is-second { display: none; }
+	.tsl-here .tsl-ntc__btn { min-width: 0; min-height: 44px; padding-inline: 16px; font-size: 0.92em; }
+	.tsl-here .tsl-ntc__x { inset-inline-end: 2px; }
+	/* The heading alone beside the button: in the middle of its height. */
+	.tsl-here .tsl-ntc__words:not(:has(> :is(.tsl-ntc__clock, .tsl-ntc__code))) > .tsl-ntc__title { grid-row: 1 / span 4; }
+	/* With a countdown or a code: they stay on one line, and the button goes under them. */
+	.tsl-here .tsl-ntc__words.tsl-ntc__words:has(> :is(.tsl-ntc__clock, .tsl-ntc__code)) { grid-template-columns: minmax(0, 1fr); }
+	.tsl-here .tsl-ntc__words.tsl-ntc__words:has(> :is(.tsl-ntc__clock, .tsl-ntc__code)) > .tsl-ntc__go { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 8px; }
+	.tsl-here .tsl-ntc__box:has(.tsl-ntc__clock, .tsl-ntc__code) .tsl-ntc__x { top: 6px; margin-top: 0; }
+	/* Long words, or a long button: the button goes under them, which keep the whole width. */
+	.tsl-here[data-long] .tsl-ntc__words { grid-template-columns: minmax(0, 1fr); }
+	.tsl-here.tsl-here[data-long] .tsl-ntc__words > .tsl-ntc__title { grid-row: auto; }
+	.tsl-here[data-long] .tsl-ntc__go { grid-column: 1; grid-row: auto; margin-top: 8px; }
+	.tsl-here[data-long] .tsl-ntc__x { top: 6px; margin-top: 0; }
+}
+/* Many words, or more than words: more air above and below them, clear of the round corners. */
+.tsl-here[data-long~="words"] .tsl-ntc__box, .tsl-here .tsl-ntc__box:has(.tsl-ntc__clock, .tsl-ntc__code) { padding-block: 18px; }
+.tsl-here[data-long~="words"] .tsl-ntc__title { margin-bottom: 4px; }
+.tsl-here .tsl-ntc__words > :not(.tsl-ntc__go) + .tsl-ntc__code { margin-top: 8px; }
 /* Position: on the left, in the middle, on the right. */
 .tsl-here[data-place="start"] { justify-content: flex-start; }
 .tsl-here[data-place="end"] { justify-content: flex-end; }
 
-/* Shape: pill or ticket (Rounded is the usual one). */
-.tsl-here[data-shape-bar="pill"] .tsl-ntc__box { border-radius: 999px; padding-inline-start: 26px; }
+/* Shape: rounded or ticket (Pill is the usual one). */
+.tsl-here[data-shape-bar="pill"] .tsl-ntc__box { border-radius: 44px; }
+.tsl-here[data-shape-bar="pill"] .tsl-ntc__pic { border-radius: 50%; }
 .tsl-here[data-shape-bar="ticket"] .tsl-ntc__box { background: radial-gradient(circle at 0 50%, transparent 9px, var(--ntc-bg) 9.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 9px, var(--ntc-bg) 9.5px) right / 51% 100% no-repeat; --ntc-shadow: none; padding-inline-start: 26px; }
 .tsl-here:not([data-flat])[data-shape-bar="ticket"] .tsl-ntc__box { filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.3)); }

@@ -1,9 +1,9 @@
 <?php
 /**
  * Plugin Name:       Taselo Popups
- * Plugin URI:        https://taselo.com/popups
+ * Plugin URI:        https://github.com/taselo/taselo-popups
  * Description:       Popups people don't mind: notices, bars and signs with the right shape for each screen, shown when you choose, and seen on your real page before you publish.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 6.5
  * Requires PHP:      8.1
  * Author:            Taselo
@@ -18,9 +18,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const TASELO_POPUPS_VERSION = '1.0.0';
+const TASELO_POPUPS_VERSION = '1.1.0';
 const TASELO_POPUPS_FILE    = __FILE__;
-// What an add-on can rely on here (the hooks taselo_popups_layouts, taselo_popups_hub and taselo_popups_panel_data): it grows when they change.
+// What an add-on can rely on here (the hooks taselo_popups_*, and in the scripts taseloNoticeMore and taseloPopupsPanel): it grows when they change.
 const TASELO_POPUPS_ADDONS  = 1;
 
 spl_autoload_register(

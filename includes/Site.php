@@ -25,7 +25,7 @@ final class Site {
 
 	public function register(): void {
 		add_action( 'wp_enqueue_scripts', array( $this, 'files' ) );
-		add_action( 'wp_footer', array( $this, 'write' ), 5 );
+		add_action( 'wp_footer', array( $this, 'write' ), 0 ); // before form plugins look whether the page has a form of theirs (Formidable, at 1)
 		foreach ( array( 'render_block', 'the_content', 'wp_nav_menu', 'widget_text', 'elementor/frontend/the_content' ) as $words ) {
 			add_filter( $words, array( $this, 'links' ), 99 );
 		}
@@ -37,43 +37,16 @@ final class Site {
 			foreach ( array_unique( $found[1] ) as $id ) {
 				if ( ! isset( $this->linked[ $id ] ) ) {
 					$this->linked[ $id ] = true;
-					$this->bring( $id );
+					$this->bring( $id, false );
 				}
 			}
 		}
 		return $html;
 	}
 
-	/** A notice a link of this page opens, whatever its pages are: here it comes only with that click. */
-	private function bring( string $id ): void {
-		$data = isset( $this->here()[ $id ] ) || ! $this->wanted() ? null : ( $this->plugin->store()->on_site()[ $id ] ?? null );
-		if ( ! $data ) {
-			return;
-		}
-		$data = $this->plugin->clean( $data );
-		if ( self::over( $data ) ) {
-			return;
-		}
-		$data['on']        = 'click';
-		$this->here[ $id ] = $data;
-		if ( did_action( 'wp_enqueue_scripts' ) && ! doing_action( 'wp_enqueue_scripts' ) ) { // the head is written: its styles go at the foot
-			wp_enqueue_style( 'taselo-popups-style' );
-			wp_enqueue_script( 'taselo-popups-view' );
-			$this->words();
-			wp_register_style( 'taselo-popups-brought', false, array( 'taselo-popups-style' ), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- no file: only the lines below.
-			wp_enqueue_style( 'taselo-popups-brought' );
-			wp_add_inline_style( 'taselo-popups-brought', Layouts::css( array_map( static fn( string $key ): array => array( $key ), Plugin::screens( $data ) ) ) );
-		}
-	}
-
-	/** A notice whose last day is long gone stays out of the page; the browser checks the days that are close. */
-	private static function over( array $data ): bool {
-		return '' !== $data['to'] && $data['to'] < gmdate( 'Y-m-d', strtotime( current_datetime()->format( 'Y-m-d' ) . ' -1 day' ) );
-	}
-
-	/** Not in the panel's preview, nor where WordPress shows a page for another reason (embeds, the customizer's frames are fine). */
+	/** Not in the preview of a Taselo panel, ours or another plugin's, nor where WordPress shows a page for another reason (embeds, the customizer's frames are fine). */
 	private function wanted(): bool {
-		return ! is_admin() && ! is_embed() && ! is_feed() && ! wp_doing_ajax() && ! isset( $_GET[ Editor::PAGE ] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only says whether this is the preview.
+		return ! is_admin() && ! is_embed() && ! is_feed() && ! wp_doing_ajax() && ! preg_grep( '/^taselo_[a-z]+_(frame|preview)$/', array_map( 'strval', array_keys( $_GET ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only says whether this is the preview of a Taselo plugin.
 	}
 
 	/** @return array<string, array<string, mixed>> */
@@ -86,12 +59,63 @@ final class Site {
 			return $this->here;
 		}
 		foreach ( $this->plugin->store()->on_site() as $id => $data ) {
+			if ( self::waits( $data ) ) {
+				continue;
+			}
 			$data = $this->plugin->clean( $data );
 			if ( ! self::over( $data ) && self::on_this_page( $data ) ) {
-				$this->here[ $id ] = $data;
+				$this->here[ $id ] = Languages::view( $data, (string) $id );
 			}
 		}
+		/** The notices of this page: id => data. */
+		$this->here = array_filter( (array) apply_filters( 'taselo_popups_here', $this->here ), 'is_array' );
 		return $this->here;
+	}
+
+	/**
+	 * A notice with a rule of an add-on that says who sees it, or when: while that add-on is not here nobody can tell, so
+	 * it waits. Shown to everyone it would say the wrong thing.
+	 */
+	private static function waits( array $data ): bool {
+		return ! empty( $data['rule_of'] ) && ! has_filter( 'taselo_popups_rules' );
+	}
+
+	/** A notice whose last day is long gone stays out of the page; the browser checks the days that are close. */
+	private static function over( array $data ): bool {
+		return '' !== $data['to'] && $data['to'] < gmdate( 'Y-m-d', strtotime( current_datetime()->format( 'Y-m-d' ) . ' -1 day' ) );
+	}
+
+	/**
+	 * A notice asked for by something in this page, whatever its pages are: it opens from there, or by itself.
+	 *
+	 * @return bool Whether it is on the site.
+	 */
+	public function bring( string $id, bool $itself ): bool {
+		$here = $this->here();
+		if ( isset( $here[ $id ] ) && ( ! $itself || 'click' !== $here[ $id ]['on'] ) ) {
+			return true;
+		}
+		$data = $this->wanted() ? $this->plugin->store()->one_on_site( $id ) : null;
+		if ( ! $data || ( $itself && self::waits( $data ) ) || self::over( $this->plugin->clean( $data ) ) ) {
+			return false;
+		}
+		$data = $here[ $id ] ?? Languages::view( $this->plugin->clean( $data ), $id );
+		if ( ! $itself ) {
+			$data['on'] = 'click';
+		} elseif ( 'click' === $data['on'] ) {
+			$data['on']    = 'load';
+			$data['delay'] = 0;
+		}
+		$this->here[ $id ] = $data;
+		if ( did_action( 'wp_enqueue_scripts' ) && ! doing_action( 'wp_enqueue_scripts' ) ) { // the head is written: its styles go at the foot
+			wp_enqueue_style( 'taselo-popups-style' );
+			wp_enqueue_script( 'taselo-popups-view' );
+			$this->words();
+			wp_register_style( 'taselo-popups-brought', false, array( 'taselo-popups-style' ), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- no file: only the lines below.
+			wp_enqueue_style( 'taselo-popups-brought' );
+			wp_add_inline_style( 'taselo-popups-brought', Layouts::css( array_map( static fn( string $key ): array => array( $key ), Plugin::screens( $data ) ) ) );
+		}
+		return true;
 	}
 
 	/** Whether a notice belongs to the page being shown. */
@@ -115,15 +139,15 @@ final class Site {
 
 	/** A page, a post or a product, or a category or tag: its own page, and for a category the posts in it. */
 	private static function is_place( array $place ): bool {
-		$id = (int) ( $place['id'] ?? 0 );
+		$id = Languages::same( (int) ( $place['id'] ?? 0 ), (string) ( $place['kind'] ?? '' ) );
 		if ( 'post' === ( $place['kind'] ?? '' ) ) {
 			if ( is_singular() && get_queried_object_id() === $id ) {
 				return true;
 			}
-			if ( is_home() && (int) get_option( 'page_for_posts' ) === $id ) {
+			if ( is_home() && Languages::same( (int) get_option( 'page_for_posts' ), 'post' ) === $id ) {
 				return true;
 			}
-			return function_exists( 'is_shop' ) && function_exists( 'wc_get_page_id' ) && is_shop() && wc_get_page_id( 'shop' ) === $id;
+			return function_exists( 'is_shop' ) && function_exists( 'wc_get_page_id' ) && is_shop() && Languages::same( (int) wc_get_page_id( 'shop' ), 'post' ) === $id;
 		}
 		$term = get_term( $id );
 		if ( ! $term instanceof \WP_Term ) {
@@ -163,6 +187,9 @@ final class Site {
 		$words = array(
 			'days'  => __( 'days', 'taselo-popups' ),
 			'day'   => __( 'day', 'taselo-popups' ),
+			'h'     => _x( 'h', 'hours, short, in a countdown', 'taselo-popups' ),
+			'm'     => _x( 'm', 'minutes, short, in a countdown', 'taselo-popups' ),
+			's'     => _x( 's', 'seconds, short, in a countdown', 'taselo-popups' ),
 			'stop'  => __( 'Stop the words', 'taselo-popups' ),
 			'play'  => __( 'Let the words run', 'taselo-popups' ),
 			'video' => __( 'Video', 'taselo-popups' ),

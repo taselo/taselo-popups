@@ -4,14 +4,14 @@
 
 # Taselo Popups
 
-Popups people don't mind. Notices, bars and signs with the right shape for each screen: a popup on a computer, a sheet that rises from the bottom on a phone, and only one that stops the visitor at a time.
+Popups people don't mind. Notices, bars and signs with the right shape for each screen: a popup on a computer, the same popup from the foot of the screen on a phone, and only one that stops the visitor at a time.
 
 A notice can carry a discount code to copy with one tap, an email sign-up kept on your own site (with a CSV download and WordPress's privacy tools), a countdown, and rules for the days of the week and the hours. Each notice counts how many times it was seen, clicked and closed, without cookies and without recognising anybody.
 
 | | |
 |---|---|
-| ![A popup on a computer, the same notice as a sheet on a phone.](.github/screenshot-1.jpg) | ![Bars at the top give the page room, one under the other.](.github/screenshot-2.jpg) |
-| A popup on a computer, a sheet on a phone. | Bars that make room. |
+| ![A popup on a computer, the same notice from the foot of a phone.](.github/screenshot-1.jpg) | ![Bars at the top give the page room, one under the other.](.github/screenshot-2.jpg) |
+| A popup on a computer, from the foot on a phone. | Bars that make room. |
 | ![Write the notice and see it on your own home page.](.github/screenshot-3.jpg) | ![A layout for each screen: computer, tablet and phone.](.github/screenshot-4.jpg) |
 | Write it, see it on your page. | A layout for each screen. |
 
@@ -30,7 +30,7 @@ It works without this step too. Put this folder in `wp-content/plugins/taselo-po
 
 - `taselo-popups.php` – the plugin.
 - `includes/` – the PHP of the plugin: the panel, the notices, their rules on the site, the sign-ups (`People.php`), the numbers and the forms sent by visitors (`Visitors.php`), the block and the Elementor widget.
-- `layouts/` – the PHP and CSS of each layout: popup, sheet, top bar, bottom bar, floating, corner, ticker and door sign.
+- `layouts/` – the PHP and CSS of each layout: popup, sheet, top bar, bottom bar, floating, ticker, corner, side panel, hint and door sign.
 - `blocks/` – the block (`block.json`).
 - `assets/js/` – the panel (`tsl-editor.js`, `tsl-editor-frame.js`) and the notices in the page (`tsl-popups.js`).
 - `assets/engine/` – the scripts shared with other Taselo plugins: the admin pages, the panel and the block editor.

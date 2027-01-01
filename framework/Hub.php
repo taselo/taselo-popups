@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
 
 final class Hub {
 
-	/** The colours of the site, chosen once in the Hub (Hub::site_colours). */
+	/** The colours of the site, chosen once in the Settings of any Taselo plugin (Hub::site_colours). */
 	public const COLOURS = 'taselo_colours';
 
 	/**
@@ -126,23 +126,7 @@ final class Hub {
 				'start'      => __( 'Start the animation', 'taselo-popups' ),
 				'stop'       => __( 'Stop the animation', 'taselo-popups' ),
 				'again'      => __( 'Play the animation again', 'taselo-popups' ),
-				'colours'    => self::may_colour() ? array(
-					'now'   => self::colours_now(),
-					'ajax'  => admin_url( 'admin-ajax.php' ),
-					'nonce' => wp_create_nonce( 'taselo_colours' ),
-					'words' => array(
-						'Colours of your site' => __( 'Colours of your site', 'taselo-popups' ),
-						'Choose them once: every Taselo plugin has them among its quick styles, as Your colours.' => __( 'Choose them once: every Taselo plugin has them among its quick styles, as Your colours.', 'taselo-popups' ),
-						'Main colour'          => __( 'Main colour', 'taselo-popups' ),
-						'Text'                 => __( 'Text', 'taselo-popups' ),
-						'Background'           => __( 'Background', 'taselo-popups' ),
-						'Now they are your theme’s colours.' => __( 'Now they are your theme’s colours.', 'taselo-popups' ),
-						'Use the colours of the theme' => __( 'Use the colours of the theme', 'taselo-popups' ),
-						'Save the colours'     => __( 'Save the colours', 'taselo-popups' ),
-						'Saved'                => __( 'Saved', 'taselo-popups' ),
-						'It did not work. Try again.' => __( 'It did not work. Try again.', 'taselo-popups' ),
-					),
-				) : null,
+				'settings'   => self::own_settings(),
 			)
 		);
 	}
@@ -174,9 +158,6 @@ final class Hub {
 			</ul>
 			<?php
 			self::more();
-			if ( $here && self::may_colour() ) {
-				echo '<section class="tsl-hub__colours" id="tsl-colours"></section>'; // drawn by tsl-hub.js
-			}
 			self::news();
 			do_action( 'taselo_hub_foot' );
 			self::help( $here );
@@ -483,7 +464,7 @@ final class Hub {
 
 	/**
 	 * The colours of the site, for every Taselo plugin: the main colour and the text, and a background when one was
-	 * chosen. Those chosen in the Hub; else the main colour and the text of the theme, when its palette names them.
+	 * chosen. Those chosen in the Settings; else the main colour and the text of the theme, when its palette names them.
 	 * Each plugin offers them as a quick style, Your colours.
 	 *
 	 * @return array{main: string, ink: string, bg: string, from: string} from: mine, theme, or '' when there is none.
@@ -502,27 +483,17 @@ final class Hub {
 		return $theme + array( 'bg' => '', 'from' => '' !== $theme['main'] ? 'theme' : '' );
 	}
 
-	/** The colours of the site and those of the theme, for the Hub and the Settings of a plugin. */
+	/** The colours of the site and those of the theme, for the Settings of a plugin. */
 	public static function colours_now(): array {
 		return self::site_colours() + array( 'theme' => self::theme_colours() );
 	}
 
-	private static function may_colour(): bool {
-		return current_user_can( 'manage_options' );
-	}
-
-	/** The colours chosen in the Hub (wp_ajax_taselo_colours). */
-	public static function save_colours(): void {
-		check_ajax_referer( 'taselo_colours', 'nonce' );
-		if ( ! self::may_colour() ) {
-			wp_send_json_error( null, 403 );
-		}
-		$sent = isset( $_POST['colours'] ) ? json_decode( sanitize_text_field( wp_unslash( $_POST['colours'] ) ), true ) : null;
-		if ( ! is_array( $sent ) ) {
-			wp_send_json_error( null, 400 );
-		}
-		self::set_colours( $sent ); // Each colour is cleaned there.
-		wp_send_json_success( self::colours_now() );
+	/** The Settings of the plugin this copy of the Hub comes in: the colours of the site are there. */
+	private static function own_settings(): string {
+		$slug    = strtok( plugin_basename( __FILE__ ), '/' );
+		$product = $GLOBALS['taselo_products'][ $slug ] ?? array();
+		$tell    = isset( $product['hub'] ) && is_callable( $product['hub'] ) ? (array) $product['hub']() : array();
+		return (string) ( $tell['settings'] ?? '' );
 	}
 
 	/**

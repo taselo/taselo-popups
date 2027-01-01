@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: taselo-popups 1.1.0\n"
+"Project-Id-Version: taselo-popups 1.2.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/taselo-popups\n"
-"POT-Creation-Date: 2026-12-29 04:20+0100\n"
+"POT-Creation-Date: 2027-01-01 17:43+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,61 +18,61 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: framework/Admin_Page.php:86 framework/Hub.php:292 framework/Options.php:55
+#: framework/Admin_Page.php:85 framework/Hub.php:273 framework/Options.php:55
 #: includes/Texts.php:172
 msgid "Settings"
 msgstr ""
 
-#: framework/Admin_Page.php:124
+#: framework/Admin_Page.php:123
 msgid "Unsaved changes"
 msgstr ""
 
-#: framework/Admin_Page.php:125
+#: framework/Admin_Page.php:124
 msgid "All changes saved"
 msgstr ""
 
-#: framework/Admin_Page.php:126 framework/Hub.php:125 includes/Site.php:197
+#: framework/Admin_Page.php:125 framework/Hub.php:125 includes/Site.php:218
 #: includes/Texts.php:331
 msgid "Copied"
 msgstr ""
 
-#: framework/Admin_Page.php:127
+#: framework/Admin_Page.php:126
 msgid "Remove image"
 msgstr ""
 
-#: framework/Admin_Page.php:128
+#: framework/Admin_Page.php:127
 msgid "Drag to reorder, or use the arrow keys"
 msgstr ""
 
-#: framework/Admin_Page.php:132
+#: framework/Admin_Page.php:131
 msgid "Theme: automatic (follows your computer)"
 msgstr ""
 
-#: framework/Admin_Page.php:133
+#: framework/Admin_Page.php:132
 msgid "Theme: dark"
 msgstr ""
 
-#: framework/Admin_Page.php:134
+#: framework/Admin_Page.php:133
 msgid "Theme: light"
 msgstr ""
 
-#: framework/Admin_Page.php:189
+#: framework/Admin_Page.php:188
 msgid "Taselo help"
 msgstr ""
 
-#: framework/Admin_Page.php:190
+#: framework/Admin_Page.php:189
 msgid "Docs"
 msgstr ""
 
-#: framework/Admin_Page.php:191
+#: framework/Admin_Page.php:190
 msgid "Support"
 msgstr ""
 
-#: framework/Admin_Page.php:192
+#: framework/Admin_Page.php:191
 msgid "Change panel theme"
 msgstr ""
 
-#: framework/Admin_Page.php:232
+#: framework/Admin_Page.php:231
 msgid "Turn on JavaScript to use this panel."
 msgstr ""
 
@@ -86,7 +86,7 @@ msgstr ""
 msgid "Do you like %s?"
 msgstr ""
 
-#: framework/Asks.php:104 framework/Asks.php:126 framework/Hub.php:288
+#: framework/Asks.php:104 framework/Asks.php:126 framework/Hub.php:269
 msgid "Leave a review"
 msgstr ""
 
@@ -94,8 +94,8 @@ msgstr ""
 msgid "Close for good"
 msgstr ""
 
-#: framework/Asks.php:108 framework/Block.php:143 framework/Hub.php:416
-#: framework/Hub.php:462
+#: framework/Asks.php:108 framework/Block.php:143 framework/Hub.php:397
+#: framework/Hub.php:443
 msgid "(opens in a new tab)"
 msgstr ""
 
@@ -109,11 +109,11 @@ msgstr ""
 msgid "Something wrong? Write to us"
 msgstr ""
 
-#: framework/Asks.php:133 framework/Hub.php:415
+#: framework/Asks.php:133 framework/Hub.php:396
 msgid "New layouts and new Taselo plugins: our news by email, only when there is some."
 msgstr ""
 
-#: framework/Asks.php:135 framework/Hub.php:416
+#: framework/Asks.php:135 framework/Hub.php:397
 msgid "Get our news by email"
 msgstr ""
 
@@ -155,7 +155,7 @@ msgstr ""
 msgid "Off"
 msgstr ""
 
-#: framework/Block.php:150 includes/Plugin.php:122 includes/Plugin.php:124
+#: framework/Block.php:150 includes/Plugin.php:123 includes/Plugin.php:125
 #: includes/Texts.php:242
 msgid "Automatic"
 msgstr ""
@@ -170,7 +170,7 @@ msgstr ""
 msgid "Lightbox"
 msgstr ""
 
-#: framework/Block.php:178 framework/Hub.php:427 includes/Plugin.php:696
+#: framework/Block.php:178 framework/Hub.php:408 includes/Plugin.php:707
 #: includes/Texts.php:274
 msgid "Close"
 msgstr ""
@@ -191,7 +191,7 @@ msgstr ""
 msgid "Next"
 msgstr ""
 
-#: framework/Block.php:183 includes/Site.php:195
+#: framework/Block.php:183 includes/Site.php:216
 msgid "Video"
 msgstr ""
 
@@ -235,7 +235,7 @@ msgstr ""
 msgid "Before"
 msgstr ""
 
-#: framework/Block.php:194 includes/Plugin.php:162
+#: framework/Block.php:194 includes/Plugin.php:163
 msgid "After"
 msgstr ""
 
@@ -260,7 +260,7 @@ msgstr ""
 msgid "Start the animation"
 msgstr ""
 
-#: framework/Hub.php:127 framework/Hub.php:215 framework/Hub.php:217
+#: framework/Hub.php:127 framework/Hub.php:196 framework/Hub.php:198
 msgid "Stop the animation"
 msgstr ""
 
@@ -268,132 +268,91 @@ msgstr ""
 msgid "Play the animation again"
 msgstr ""
 
-#: framework/Hub.php:134 includes/Texts.php:390
-msgid "Colours of your site"
-msgstr ""
-
-#: framework/Hub.php:135
-msgid "Choose them once: every Taselo plugin has them among its quick styles, as Your colours."
-msgstr ""
-
-#: framework/Hub.php:136
-msgid "Main colour"
-msgstr ""
-
-#: framework/Hub.php:137 includes/Plugin.php:110 includes/Texts.php:202
-msgid "Text"
-msgstr ""
-
-#: framework/Hub.php:138 includes/Plugin.php:109
-msgid "Background"
-msgstr ""
-
-#: framework/Hub.php:139
-msgid "Now they are your theme’s colours."
-msgstr ""
-
-#: framework/Hub.php:140
-msgid "Use the colours of the theme"
-msgstr ""
-
-#: framework/Hub.php:141
-msgid "Save the colours"
-msgstr ""
-
-#: framework/Hub.php:142 includes/Texts.php:400
-msgid "Saved"
-msgstr ""
-
-#: framework/Hub.php:143 includes/Abilities.php:307 includes/Import.php:118
-#: includes/Site.php:201 includes/Texts.php:88 includes/Visitors.php:111
-msgid "It did not work. Try again."
-msgstr ""
-
-#: framework/Hub.php:167
+#: framework/Hub.php:151
 msgid "Your Taselo plugins"
 msgstr ""
 
-#: framework/Hub.php:203 framework/Hub.php:547 includes/Texts.php:96
+#: framework/Hub.php:184 framework/Hub.php:518 includes/Texts.php:96
 msgid "Open"
 msgstr ""
 
-#: framework/Hub.php:242
+#: framework/Hub.php:223
 msgid "Changed last"
 msgstr ""
 
 #. translators: %s: a version number.
-#: framework/Hub.php:281
+#: framework/Hub.php:262
 #, php-format
 msgid "Version %s"
 msgstr ""
 
-#: framework/Hub.php:295
+#: framework/Hub.php:276
 msgid "What it includes"
 msgstr ""
 
-#: framework/Hub.php:341
+#: framework/Hub.php:322
 msgid "Galleries with no gaps for your photos, videos and PDFs, with a lightbox. Free."
 msgstr ""
 
-#: framework/Hub.php:343
+#: framework/Hub.php:324
 msgid "Tables that read well on a phone: price lists, size charts and menus. Free."
 msgstr ""
 
-#: framework/Hub.php:362
+#: framework/Hub.php:343
 msgid "Photos of your products or your shop? Taselo Gallery shows them with no gaps, with a lightbox. Free."
 msgstr ""
 
-#: framework/Hub.php:365
+#: framework/Hub.php:346
 msgid "Prices, opening hours or a menu? Taselo Tables shows them in tables that read well on a phone. Free."
 msgstr ""
 
-#: framework/Hub.php:382
+#: framework/Hub.php:363
 msgid "More Taselo plugins"
 msgstr ""
 
-#: framework/Hub.php:396
+#: framework/Hub.php:377
 msgid "Activate"
 msgstr ""
 
-#: framework/Hub.php:398
+#: framework/Hub.php:379
 msgid "Install"
 msgstr ""
 
-#: framework/Hub.php:402
+#: framework/Hub.php:383
 msgid "Installed, not active"
 msgstr ""
 
-#: framework/Hub.php:402
+#: framework/Hub.php:383
 msgid "Not installed"
 msgstr ""
 
-#: framework/Hub.php:403
+#: framework/Hub.php:384
 msgid "On WordPress.org"
 msgstr ""
 
 #. translators: %s: the name of a plugin.
-#: framework/Hub.php:556
+#: framework/Hub.php:527
 #, php-format
 msgid "%s is ready."
 msgstr ""
 
-#: framework/Hub.php:559
+#: framework/Hub.php:530
 msgid "Your Taselo plugins are ready."
 msgstr ""
 
-#: framework/Hub.php:560
+#: framework/Hub.php:531
 msgid "See where to start"
 msgstr ""
 
-#: framework/Hub.php:630 framework/Hub.php:635
+#: framework/Hub.php:601 framework/Hub.php:606
 msgid "Technical summary"
 msgstr ""
 
-#: framework/Hub.php:638
+#: framework/Hub.php:609
 msgid "For a support request: versions only, nothing about you. It is sent only if you paste it."
 msgstr ""
 
-#: framework/Hub.php:640 includes/Plugin.php:776 includes/Site.php:196
+#: framework/Hub.php:611 includes/Plugin.php:787 includes/Site.php:217
 #: includes/Texts.php:104
 msgid "Copy"
 msgstr ""
@@ -403,7 +362,7 @@ msgid "Main"
 msgstr ""
 
 #: framework/Store.php:184 framework/Store.php:242
-#: includes/Notice_Store.php:127 includes/Notice_Store.php:247
+#: includes/Notice_Store.php:132 includes/Notice_Store.php:314
 msgid "Untitled"
 msgstr ""
 
@@ -523,11 +482,11 @@ msgstr ""
 msgid "Move a notice to the trash"
 msgstr ""
 
-#: includes/Abilities.php:157 includes/Texts.php:305
+#: includes/Abilities.php:157 includes/Api.php:669 includes/Texts.php:305
 msgid "Pages and categories"
 msgstr ""
 
-#: includes/Abilities.php:157
+#: includes/Abilities.php:157 includes/Api.php:669
 msgid "With where = only or not: a list of { kind: post or term, id }."
 msgstr ""
 
@@ -589,7 +548,108 @@ msgstr ""
 msgid "Not options of a notice: %s"
 msgstr ""
 
-#: includes/Editor.php:93 includes/Plugin.php:166 includes/Texts.php:191
+#: includes/Abilities.php:307 includes/Import.php:118 includes/Site.php:222
+#: includes/Texts.php:88 includes/Visitors.php:112 includes/Visitors.php:128
+msgid "It did not work. Try again."
+msgstr ""
+
+#: includes/Api.php:117
+msgid "Sign in with a user name and an application password."
+msgstr ""
+
+#: includes/Api.php:117
+msgid "This user may not do this with the popups of this site."
+msgstr ""
+
+#: includes/Api.php:160
+msgid "The popups are being changed by another program. Try again in a moment."
+msgstr ""
+
+#: includes/Api.php:175
+msgid "There is no popup with this id."
+msgstr ""
+
+#: includes/Api.php:181
+msgid "This user may not change this popup."
+msgstr ""
+
+#: includes/Api.php:212
+msgid "Someone else has changed this popup. Read it again, then change it."
+msgstr ""
+
+#: includes/Api.php:233
+msgid "WordPress could not save the popup."
+msgstr ""
+
+#: includes/Api.php:346
+msgid "The popup needs a name."
+msgstr ""
+
+#: includes/Api.php:356
+msgid "Nothing to change: give at least one of name, layout, style or options."
+msgstr ""
+
+#: includes/Api.php:391
+msgid "In the trash: the site does not show it any more. It can be restored."
+msgstr ""
+
+#: includes/Api.php:412
+msgid "This popup was never published: there is nothing to go back to."
+msgstr ""
+
+#: includes/Api.php:436
+msgid "This popup was never published: publish it first."
+msgstr ""
+
+#. translators: %s: the id a program sent.
+#: includes/Api.php:477
+#, php-format
+msgid "There is no popup with the id %s."
+msgstr ""
+
+#: includes/Api.php:498
+msgid "There is no popup with this id in the trash."
+msgstr ""
+
+#: includes/Api.php:524
+msgid "There is no style with this name. popup-styles lists them."
+msgstr ""
+
+#: includes/Api.php:528
+msgid "None of these is an option of a popup. popup-layouts, with the name of a layout, lists them."
+msgstr ""
+
+#: includes/Api.php:534
+msgid "There is no layout with this name. popup-layouts lists them."
+msgstr ""
+
+#: includes/Api.php:540
+msgid "places is a list of 100 at most, each one like {\"kind\": \"post\", \"id\": 12}. kind is post for a page, a post or a product, term for a category or a tag."
+msgstr ""
+
+#. translators: %d: which one of the list.
+#: includes/Api.php:548
+#, php-format
+msgid "Number %d of places is not on this site. Each one is like {\"kind\": \"post\", \"id\": 12}: kind is post for a page, a post or a product, term for a category or a tag."
+msgstr ""
+
+#: includes/Api.php:669 includes/Plugin.php:86
+msgid "Rules"
+msgstr ""
+
+#: includes/Api.php:690
+msgid "since is a day, such as 2027-01-31, or a day and a time, such as 2027-01-31T09:00:00Z."
+msgstr ""
+
+#: includes/Api.php:701
+msgid "There is no sign-up with this id."
+msgstr ""
+
+#: includes/Api.php:715
+msgid "Deleted for good."
+msgstr ""
+
+#: includes/Editor.php:93 includes/Plugin.php:167 includes/Texts.php:191
 msgid "Home page"
 msgstr ""
 
@@ -597,11 +657,11 @@ msgstr ""
 msgid "This notice has been deleted."
 msgstr ""
 
-#: includes/Editor.php:139 includes/Plugin.php:127
+#: includes/Editor.php:139 includes/Plugin.php:128
 msgid "Your heading"
 msgstr ""
 
-#: includes/Editor.php:140 includes/Plugin.php:128
+#: includes/Editor.php:140 includes/Plugin.php:129
 msgid "A few words for your visitors."
 msgstr ""
 
@@ -613,118 +673,118 @@ msgstr ""
 msgid "Someone else has changed this notice."
 msgstr ""
 
-#: includes/Editor.php:183 includes/Plugin.php:283
+#: includes/Editor.php:183 includes/Plugin.php:284
 msgid "WordPress could not save the notice."
 msgstr ""
 
-#: includes/Editor.php:291 includes/Plugin.php:48
+#: includes/Editor.php:292 includes/Plugin.php:49
 msgid "notice"
 msgid_plural "notices"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Editor.php:292
+#: includes/Editor.php:293
 msgid "on the site"
 msgstr ""
 
-#: includes/Editor.php:294
+#: includes/Editor.php:295
 msgid "Create your first notice"
 msgstr ""
 
-#: includes/Editor.php:294
+#: includes/Editor.php:295
 msgid "Open the notices"
 msgstr ""
 
-#: includes/Editor.php:295 includes/Plugin.php:50 includes/Texts.php:77
+#: includes/Editor.php:296 includes/Plugin.php:51 includes/Texts.php:77
 msgid "New notice"
 msgstr ""
 
 #. translators: %d: how many notices.
-#: includes/Editor.php:299
+#: includes/Editor.php:300
 #, php-format
 msgid "%d notice has changes that are not on the site yet."
 msgid_plural "%d notices have changes that are not on the site yet."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Editor.php:300
+#: includes/Editor.php:301
 msgid "Look at them"
 msgstr ""
 
-#: includes/Editor.php:309
+#: includes/Editor.php:310
 msgid "What it does"
 msgstr ""
 
-#: includes/Editor.php:312
+#: includes/Editor.php:313
 msgid "Notices and views without limits, and no \"made with\" line"
 msgstr ""
 
-#: includes/Editor.php:313
+#: includes/Editor.php:314
 msgid "Six layouts for every screen: Popup, Bar, Corner, Side panel, Hint and Door sign"
 msgstr ""
 
-#: includes/Editor.php:314
+#: includes/Editor.php:315
 msgid "A heading, a message with bold and links, a picture or a video, two buttons, a countdown"
 msgstr ""
 
-#: includes/Editor.php:315
+#: includes/Editor.php:316
 msgid "A form already on your site, chosen from a list"
 msgstr ""
 
-#: includes/Editor.php:316
+#: includes/Editor.php:317
 msgid "A discount code that visitors copy with one tap"
 msgstr ""
 
-#: includes/Editor.php:317
+#: includes/Editor.php:318
 msgid "Email sign-ups kept on your site, with the box to agree, downloaded as a CSV file"
 msgstr ""
 
-#: includes/Editor.php:318
+#: includes/Editor.php:319
 msgid "When it appears: at once, after scrolling, at a part of the page you click, when the visitor stops or is about to leave, with a click"
 msgstr ""
 
-#: includes/Editor.php:319
+#: includes/Editor.php:320
 msgid "Where, for whom, from which day to which, on which days of the week and at which hours, and what happens once it is closed"
 msgstr ""
 
-#: includes/Editor.php:320
+#: includes/Editor.php:321
 msgid "How many saw it, clicked it and closed it, without knowing who"
 msgstr ""
 
-#: includes/Editor.php:321
+#: includes/Editor.php:322
 msgid "Never two at once: one notice that stops the visitor at a time"
 msgstr ""
 
-#: includes/Editor.php:322
+#: includes/Editor.php:323
 msgid "My styles: save a look and use it again"
 msgstr ""
 
-#: includes/Editor.php:323
+#: includes/Editor.php:324
 msgid "Light or dark, as the phone or computer of the visitor"
 msgstr ""
 
-#: includes/Editor.php:324
+#: includes/Editor.php:325
 msgid "Popups of Popup Maker, Popup Builder and Hustle copied here; notices moved between sites with a file"
 msgstr ""
 
-#: includes/Editor.php:325
+#: includes/Editor.php:326
 msgid "Translated with WPML and Polylang"
 msgstr ""
 
-#: includes/Editor.php:403
+#: includes/Editor.php:406
 msgid "This preview has expired. Reload the panel."
 msgstr ""
 
-#: includes/Editor.php:450
+#: includes/Editor.php:453
 msgid "Your colours"
 msgstr ""
 
-#: includes/Editor.php:451
-msgid "The colours of your site, chosen in the Hub"
+#: includes/Editor.php:454
+msgid "The colours of your site, chosen in the Settings"
 msgstr ""
 
 #: includes/Elementor_Widget.php:59 includes/Elementor_Widget.php:63
-#: includes/Mail.php:77 includes/People.php:237 includes/Plugin.php:639
+#: includes/Mail.php:77 includes/People.php:279 includes/Plugin.php:650
 msgid "Notice"
 msgstr ""
 
@@ -836,11 +896,11 @@ msgstr ""
 msgid "Email"
 msgstr ""
 
-#: includes/Mail.php:76 includes/People.php:234
+#: includes/Mail.php:76 includes/People.php:276
 msgid "Name"
 msgstr ""
 
-#: includes/Mail.php:78 includes/People.php:238
+#: includes/Mail.php:78 includes/People.php:280
 msgid "Page"
 msgstr ""
 
@@ -862,43 +922,43 @@ msgstr ""
 msgid "To stop these emails, open the notice in Taselo Popups: Message, Email sign-up."
 msgstr ""
 
-#: includes/People.php:200
+#: includes/People.php:242
 msgid "You cannot download the sign-ups."
 msgstr ""
 
-#: includes/People.php:219 includes/People.php:252
+#: includes/People.php:261 includes/People.php:294
 msgid "Taselo Popups sign-ups"
 msgstr ""
 
-#: includes/People.php:230 includes/Texts.php:149
+#: includes/People.php:272 includes/Texts.php:149
 msgid "Sign-ups"
 msgstr ""
 
-#: includes/People.php:233
+#: includes/People.php:275
 msgid "Email address"
 msgstr ""
 
-#: includes/People.php:235
+#: includes/People.php:277
 msgid "Date"
 msgstr ""
 
-#: includes/People.php:236
+#: includes/People.php:278
 msgid "Agreed to"
 msgstr ""
 
-#: includes/People.php:239
+#: includes/People.php:281
 msgid "Notes"
 msgstr ""
 
-#: includes/People.php:269
+#: includes/People.php:311
 msgid "When you give your email address in a notice of this site, and tick the box to agree, we keep the address, your name if you give it, the day, the page, and the words you agreed to. We keep them on this site only, to send you what you asked for and what you agreed to, until you ask us to stop or to delete them."
 msgstr ""
 
-#: includes/People.php:270
+#: includes/People.php:312
 msgid "When you sign up we also keep a short code made from your internet address for ten minutes, to stop machines. The people who look after this site may be told of your sign-up by email."
 msgstr ""
 
-#: includes/People.php:271
+#: includes/People.php:313
 msgid "The notices remember in your browser which ones you have closed, so they do not come back too soon. This is not sent to us. We count how many times each notice is seen, clicked and closed, without knowing who you are."
 msgstr ""
 
@@ -906,773 +966,777 @@ msgstr ""
 msgid "Popups people don't mind: the right shape for each screen, shown when you choose."
 msgstr ""
 
-#: includes/Plugin.php:49 includes/Texts.php:71
+#: includes/Plugin.php:50 includes/Texts.php:71
 msgid "Notices"
 msgstr ""
 
-#: includes/Plugin.php:51 includes/Texts.php:234
+#: includes/Plugin.php:52 includes/Texts.php:234
 msgid "Name of this notice"
 msgstr ""
 
-#: includes/Plugin.php:65
+#: includes/Plugin.php:66
 msgid "Edit the notice"
 msgstr ""
 
-#: includes/Plugin.php:66
+#: includes/Plugin.php:67
 msgid "Back to the notice settings"
 msgstr ""
 
 #. translators: %s: the value the notice has, used when this setting is not changed here.
-#: includes/Plugin.php:68
+#: includes/Plugin.php:69
 #, php-format
 msgid "As in the notice: %s"
 msgstr ""
 
-#: includes/Plugin.php:78 includes/Texts.php:69
+#: includes/Plugin.php:79 includes/Texts.php:69
 msgid "Not shown"
 msgstr ""
 
-#: includes/Plugin.php:79 includes/Plugin.php:92 includes/Texts.php:272
+#: includes/Plugin.php:80 includes/Plugin.php:93 includes/Texts.php:272
 msgid "Layout"
 msgstr ""
 
-#: includes/Plugin.php:80
+#: includes/Plugin.php:81
 msgid "The scene"
 msgstr ""
 
-#: includes/Plugin.php:81
+#: includes/Plugin.php:82
 msgid "Movement"
 msgstr ""
 
-#: includes/Plugin.php:82
+#: includes/Plugin.php:83
 msgid "Texts and buttons"
 msgstr ""
 
-#: includes/Plugin.php:83
+#: includes/Plugin.php:84
 msgid "On the page"
 msgstr ""
 
-#: includes/Plugin.php:84 includes/Plugin.php:128 includes/Texts.php:364
+#: includes/Plugin.php:85 includes/Plugin.php:129 includes/Texts.php:366
 msgid "Message"
 msgstr ""
 
-#: includes/Plugin.php:85
-msgid "Rules"
-msgstr ""
-
-#: includes/Plugin.php:86 includes/Texts.php:366
+#: includes/Plugin.php:87 includes/Texts.php:368
 msgid "Use it"
 msgstr ""
 
-#: includes/Plugin.php:93 includes/Texts.php:411
+#: includes/Plugin.php:94 includes/Texts.php:416
 msgid "A different layout on each screen"
 msgstr ""
 
-#: includes/Plugin.php:94
+#: includes/Plugin.php:95
 msgid "On a tablet"
 msgstr ""
 
-#: includes/Plugin.php:95
+#: includes/Plugin.php:96
 msgid "On a phone"
 msgstr ""
 
-#: includes/Plugin.php:96 includes/Plugin.php:99
+#: includes/Plugin.php:97 includes/Plugin.php:100
 msgid "Left"
 msgstr ""
 
-#: includes/Plugin.php:96 includes/Plugin.php:99
+#: includes/Plugin.php:97 includes/Plugin.php:100
 msgid "Right"
 msgstr ""
 
-#: includes/Plugin.php:96
+#: includes/Plugin.php:97
 msgid "Side"
 msgstr ""
 
-#: includes/Plugin.php:97
+#: includes/Plugin.php:98
 msgid "The part it points at"
 msgstr ""
 
-#: includes/Plugin.php:98
+#: includes/Plugin.php:99
 msgid "Above"
 msgstr ""
 
-#: includes/Plugin.php:98
+#: includes/Plugin.php:99
 msgid "Behind"
 msgstr ""
 
-#: includes/Plugin.php:98
+#: includes/Plugin.php:99
 msgid "Behind, above or beside the words. On a phone, Beside is above."
 msgstr ""
 
-#: includes/Plugin.php:98
+#: includes/Plugin.php:99
 msgid "Beside"
 msgstr ""
 
-#: includes/Plugin.php:98 includes/Plugin.php:129 includes/Texts.php:201
+#: includes/Plugin.php:99 includes/Plugin.php:130 includes/Texts.php:201
 msgid "Picture"
 msgstr ""
 
-#: includes/Plugin.php:99
+#: includes/Plugin.php:100
 msgid "Middle"
 msgstr ""
 
-#: includes/Plugin.php:99
+#: includes/Plugin.php:100
 msgid "Position"
 msgstr ""
 
-#: includes/Plugin.php:100 includes/Plugin.php:101 layouts/popup/layout.php:15
+#: includes/Plugin.php:101 includes/Plugin.php:102 layouts/popup/layout.php:15
 msgid "In the middle"
 msgstr ""
 
-#: includes/Plugin.php:100 includes/Plugin.php:101
+#: includes/Plugin.php:101 includes/Plugin.php:102
 msgid "On the left"
 msgstr ""
 
-#: includes/Plugin.php:100 includes/Plugin.php:101 includes/Texts.php:297
+#: includes/Plugin.php:101 includes/Plugin.php:102 includes/Texts.php:297
 #: layouts/door/layout.php:14
 msgid "Words"
 msgstr ""
 
-#: includes/Plugin.php:102
+#: includes/Plugin.php:103
 msgid "Bottom"
 msgstr ""
 
-#: includes/Plugin.php:102
+#: includes/Plugin.php:103
 msgid "Top"
 msgstr ""
 
-#: includes/Plugin.php:102
+#: includes/Plugin.php:103
 msgid "Top or bottom"
 msgstr ""
 
-#: includes/Plugin.php:103
+#: includes/Plugin.php:104
 msgid "Cloud"
 msgstr ""
 
-#: includes/Plugin.php:103
+#: includes/Plugin.php:104
 msgid "Leaf"
 msgstr ""
 
-#: includes/Plugin.php:103 includes/Plugin.php:104 includes/Plugin.php:105
-#: includes/Plugin.php:106
+#: includes/Plugin.php:104 includes/Plugin.php:105 includes/Plugin.php:106
+#: includes/Plugin.php:107
 msgid "Rounded"
 msgstr ""
 
-#: includes/Plugin.php:103 includes/Plugin.php:104 includes/Plugin.php:105
-#: includes/Plugin.php:106
+#: includes/Plugin.php:104 includes/Plugin.php:105 includes/Plugin.php:106
+#: includes/Plugin.php:107
 msgid "Shape"
 msgstr ""
 
-#: includes/Plugin.php:103 includes/Plugin.php:104
+#: includes/Plugin.php:104 includes/Plugin.php:105
 msgid "Ticket"
 msgstr ""
 
-#: includes/Plugin.php:104
+#: includes/Plugin.php:105
 msgid "Pill"
 msgstr ""
 
-#: includes/Plugin.php:105 includes/Plugin.php:106
+#: includes/Plugin.php:106 includes/Plugin.php:107
 msgid "Awning"
 msgstr ""
 
-#: includes/Plugin.php:105 includes/Plugin.php:106
+#: includes/Plugin.php:106 includes/Plugin.php:107
 msgid "Awning: a scalloped edge, like the awning of a shop."
 msgstr ""
 
-#: includes/Plugin.php:105 includes/Plugin.php:106
+#: includes/Plugin.php:106 includes/Plugin.php:107
 msgid "Straight"
 msgstr ""
 
-#: includes/Plugin.php:108
+#: includes/Plugin.php:109
 msgid "As chosen"
 msgstr ""
 
-#: includes/Plugin.php:108
+#: includes/Plugin.php:109
 msgid "Device"
 msgstr ""
 
-#: includes/Plugin.php:108
+#: includes/Plugin.php:109
 msgid "Device: white, or dark when the visitor's phone or computer is set to dark. The buttons keep their colour."
 msgstr ""
 
-#: includes/Plugin.php:108
+#: includes/Plugin.php:109
 msgid "Light or dark"
 msgstr ""
 
-#: includes/Plugin.php:110
+#: includes/Plugin.php:110 includes/Texts.php:395
+msgid "Background"
+msgstr ""
+
+#: includes/Plugin.php:111
 msgid "Automatic: white or black, whichever reads better."
 msgstr ""
 
-#: includes/Plugin.php:111 includes/Texts.php:298
+#: includes/Plugin.php:111 includes/Texts.php:202
+msgid "Text"
+msgstr ""
+
+#: includes/Plugin.php:112 includes/Texts.php:298
 msgid "Buttons"
 msgstr ""
 
-#: includes/Plugin.php:112
+#: includes/Plugin.php:113
 msgid "The page goes dark behind it"
 msgstr ""
 
-#: includes/Plugin.php:113
+#: includes/Plugin.php:114
 msgid "Shadow"
 msgstr ""
 
-#: includes/Plugin.php:115
+#: includes/Plugin.php:116
 msgid "Gentle"
 msgstr ""
 
-#: includes/Plugin.php:115
+#: includes/Plugin.php:116
 msgid "How it comes in"
 msgstr ""
 
-#: includes/Plugin.php:115
+#: includes/Plugin.php:116
 msgid "Lively"
 msgstr ""
 
-#: includes/Plugin.php:115
+#: includes/Plugin.php:116
 msgid "Still"
 msgstr ""
 
-#: includes/Plugin.php:115
+#: includes/Plugin.php:116
 msgid "Still: it only fades in."
 msgstr ""
 
-#: includes/Plugin.php:116
+#: includes/Plugin.php:117
 msgid "Fast"
 msgstr ""
 
-#: includes/Plugin.php:116
+#: includes/Plugin.php:117
 msgid "Normal"
 msgstr ""
 
-#: includes/Plugin.php:116
+#: includes/Plugin.php:117
 msgid "Slow"
 msgstr ""
 
-#: includes/Plugin.php:116
+#: includes/Plugin.php:117
 msgid "Speed of the words"
 msgstr ""
 
-#: includes/Plugin.php:118
+#: includes/Plugin.php:119
 msgid "Text size"
 msgstr ""
 
-#: includes/Plugin.php:119
+#: includes/Plugin.php:120
 msgid "Round"
 msgstr ""
 
-#: includes/Plugin.php:119
+#: includes/Plugin.php:120
 msgid "Shape of the buttons"
 msgstr ""
 
-#: includes/Plugin.php:119
+#: includes/Plugin.php:120
 msgid "Soft"
 msgstr ""
 
-#: includes/Plugin.php:119
+#: includes/Plugin.php:120
 msgid "Square"
 msgstr ""
 
-#: includes/Plugin.php:121
+#: includes/Plugin.php:122
 msgid "Round corners"
 msgstr ""
 
-#: includes/Plugin.php:122
+#: includes/Plugin.php:123
 msgid "Bars are always as wide as the screen."
 msgstr ""
 
-#: includes/Plugin.php:122 includes/Plugin.php:124
+#: includes/Plugin.php:123 includes/Plugin.php:125
 msgid "Custom"
 msgstr ""
 
-#: includes/Plugin.php:122
+#: includes/Plugin.php:123
 msgid "Width"
 msgstr ""
 
-#: includes/Plugin.php:123
+#: includes/Plugin.php:124
 msgid "Largest width"
 msgstr ""
 
-#: includes/Plugin.php:124
+#: includes/Plugin.php:125
 msgid "Height"
 msgstr ""
 
-#: includes/Plugin.php:125
+#: includes/Plugin.php:126
 msgid "Largest height"
 msgstr ""
 
-#: includes/Plugin.php:127 includes/Texts.php:198
+#: includes/Plugin.php:128 includes/Texts.php:198
 msgid "Heading"
 msgstr ""
 
-#: includes/Plugin.php:128
+#: includes/Plugin.php:129
 msgid "Bars show the first paragraph only."
 msgstr ""
 
-#: includes/Plugin.php:129
+#: includes/Plugin.php:130
 msgid "Top bar, Running words and Hint do not show it."
 msgstr ""
 
-#: includes/Plugin.php:130
+#: includes/Plugin.php:131
 msgid "For who cannot see it. Empty if it is only decoration."
 msgstr ""
 
-#: includes/Plugin.php:130
+#: includes/Plugin.php:131
 msgid "What the picture shows"
 msgstr ""
 
-#: includes/Plugin.php:131
+#: includes/Plugin.php:132
 msgid "Video from YouTube"
 msgstr ""
 
-#: includes/Plugin.php:132 includes/Texts.php:199
+#: includes/Plugin.php:133 includes/Texts.php:199
 msgid "Button"
 msgstr ""
 
-#: includes/Plugin.php:132 includes/Texts.php:21
+#: includes/Plugin.php:133 includes/Texts.php:21
 msgid "Shop the sale"
 msgstr ""
 
-#: includes/Plugin.php:133
+#: includes/Plugin.php:134
 msgid "Empty: the button closes the notice."
 msgstr ""
 
-#: includes/Plugin.php:133
+#: includes/Plugin.php:134
 msgid "Where it goes"
 msgstr ""
 
-#: includes/Plugin.php:134
+#: includes/Plugin.php:135
 msgid "Second button"
 msgstr ""
 
-#: includes/Plugin.php:135
+#: includes/Plugin.php:136
 msgid "Empty: it closes the notice."
 msgstr ""
 
-#: includes/Plugin.php:135
+#: includes/Plugin.php:136
 msgid "Where the second goes"
 msgstr ""
 
-#: includes/Plugin.php:136 includes/Texts.php:302
+#: includes/Plugin.php:137 includes/Texts.php:302
 msgid "A form of your site"
 msgstr ""
 
-#: includes/Plugin.php:136
+#: includes/Plugin.php:137
 msgid "Its fields and emails stay as set in its own plugin."
 msgstr ""
 
-#: includes/Plugin.php:137
+#: includes/Plugin.php:138
 msgid "Create it in your shop first: the notice only shows it."
 msgstr ""
 
-#: includes/Plugin.php:137 includes/Texts.php:301
+#: includes/Plugin.php:138 includes/Texts.php:301
 msgid "Discount code"
 msgstr ""
 
-#: includes/Plugin.php:138 includes/Plugin.php:152
+#: includes/Plugin.php:139 includes/Plugin.php:153
 msgid "Words before it"
 msgstr ""
 
-#: includes/Plugin.php:138 includes/Texts.php:28
+#: includes/Plugin.php:139 includes/Texts.php:28
 msgid "Your code"
 msgstr ""
 
-#: includes/Plugin.php:139
+#: includes/Plugin.php:140
 msgid "Ask for an email address"
 msgstr ""
 
-#: includes/Plugin.php:139
+#: includes/Plugin.php:140
 msgid "The addresses stay on your site, in Sign-ups."
 msgstr ""
 
-#: includes/Plugin.php:140
+#: includes/Plugin.php:141
 msgid "Ask for the name too"
 msgstr ""
 
-#: includes/Plugin.php:141 includes/Plugin.php:146
+#: includes/Plugin.php:142 includes/Plugin.php:147
 msgid "Its button"
 msgstr ""
 
-#: includes/Plugin.php:141 includes/Plugin.php:788 includes/Texts.php:33
+#: includes/Plugin.php:142 includes/Plugin.php:799 includes/Texts.php:33
 msgid "Sign up"
 msgstr ""
 
-#: includes/Plugin.php:142 includes/Plugin.php:787 includes/Visitors.php:121
+#: includes/Plugin.php:143 includes/Plugin.php:798 includes/Visitors.php:122
 msgid "I agree to get emails with news and offers. I can stop them at any time."
 msgstr ""
 
-#: includes/Plugin.php:142
+#: includes/Plugin.php:143
 msgid "Nobody is signed up without ticking it. Your privacy policy is linked after it."
 msgstr ""
 
-#: includes/Plugin.php:142
+#: includes/Plugin.php:143
 msgid "What they agree to"
 msgstr ""
 
-#: includes/Plugin.php:143 includes/Plugin.php:147
+#: includes/Plugin.php:144 includes/Plugin.php:148
 msgid "Once signed up"
 msgstr ""
 
-#: includes/Plugin.php:143 includes/Plugin.php:789
+#: includes/Plugin.php:144 includes/Plugin.php:800
 msgid "Thank you: you are on the list."
 msgstr ""
 
-#: includes/Plugin.php:143
+#: includes/Plugin.php:144
 msgid "Who has signed up does not see this notice again."
 msgstr ""
 
-#: includes/Plugin.php:144
+#: includes/Plugin.php:145
 msgid "A code"
 msgstr ""
 
-#: includes/Plugin.php:144
+#: includes/Plugin.php:145
 msgid "A file"
 msgstr ""
 
-#: includes/Plugin.php:144
+#: includes/Plugin.php:145
 msgid "A gift for who signs up"
 msgstr ""
 
-#: includes/Plugin.php:144 includes/Texts.php:260
+#: includes/Plugin.php:145 includes/Texts.php:260
 msgid "None"
 msgstr ""
 
-#: includes/Plugin.php:145
+#: includes/Plugin.php:146
 msgid "A PDF, for example: a guide, a price list."
 msgstr ""
 
-#: includes/Plugin.php:145
+#: includes/Plugin.php:146
 msgid "The file"
 msgstr ""
 
-#: includes/Plugin.php:146 includes/Plugin.php:749
+#: includes/Plugin.php:147 includes/Plugin.php:760
 msgid "Download"
 msgstr ""
 
-#: includes/Plugin.php:147
+#: includes/Plugin.php:148
 msgid "At once"
 msgstr ""
 
-#: includes/Plugin.php:147
+#: includes/Plugin.php:148
 msgid "At once: also for who leaves no address."
 msgstr ""
 
-#: includes/Plugin.php:147
+#: includes/Plugin.php:148
 msgid "It shows"
 msgstr ""
 
-#: includes/Plugin.php:148
+#: includes/Plugin.php:149
 msgid "From your site, to who signs up."
 msgstr ""
 
-#: includes/Plugin.php:148
+#: includes/Plugin.php:149
 msgid "Send it by email too"
 msgstr ""
 
-#: includes/Plugin.php:149
+#: includes/Plugin.php:150
 msgid "Email me each new sign-up"
 msgstr ""
 
-#: includes/Plugin.php:149
+#: includes/Plugin.php:150
 msgid "To the address in Settings › General of WordPress."
 msgstr ""
 
-#: includes/Plugin.php:150
+#: includes/Plugin.php:151
 msgid "A day and time of your site."
 msgstr ""
 
-#: includes/Plugin.php:150
+#: includes/Plugin.php:151
 msgid "Countdown to"
 msgstr ""
 
-#: includes/Plugin.php:151
+#: includes/Plugin.php:152
 msgid "At"
 msgstr ""
 
-#: includes/Plugin.php:152 includes/Texts.php:22
+#: includes/Plugin.php:153 includes/Texts.php:22
 msgid "Ends in"
 msgstr ""
 
-#: includes/Plugin.php:154
+#: includes/Plugin.php:155
 msgid "It appears"
 msgstr ""
 
-#: includes/Plugin.php:155
+#: includes/Plugin.php:156
 msgid "When the page opens"
 msgstr ""
 
-#: includes/Plugin.php:156
+#: includes/Plugin.php:157
 msgid "After scrolling down the page"
 msgstr ""
 
-#: includes/Plugin.php:157
+#: includes/Plugin.php:158
 msgid "When a part of the page is reached"
 msgstr ""
 
-#: includes/Plugin.php:158
+#: includes/Plugin.php:159
 msgid "When the visitor stops for a while"
 msgstr ""
 
-#: includes/Plugin.php:159
+#: includes/Plugin.php:160
 msgid "When the visitor is about to leave"
 msgstr ""
 
-#: includes/Plugin.php:160
+#: includes/Plugin.php:161
 msgid "Only with a click on a button or link"
 msgstr ""
 
-#: includes/Plugin.php:163
+#: includes/Plugin.php:164
 msgid "How far down"
 msgstr ""
 
-#: includes/Plugin.php:164
+#: includes/Plugin.php:165
 msgid "Still for"
 msgstr ""
 
-#: includes/Plugin.php:165
+#: includes/Plugin.php:166
 msgid "Which part"
 msgstr ""
 
-#: includes/Plugin.php:166
+#: includes/Plugin.php:167
 msgid "Everywhere"
 msgstr ""
 
-#: includes/Plugin.php:166
+#: includes/Plugin.php:167
 msgid "Not on"
 msgstr ""
 
-#: includes/Plugin.php:166
+#: includes/Plugin.php:167
 msgid "Only on"
 msgstr ""
 
-#: includes/Plugin.php:166 includes/Texts.php:327
+#: includes/Plugin.php:167 includes/Texts.php:327
 msgid "Where"
 msgstr ""
 
-#: includes/Plugin.php:167
+#: includes/Plugin.php:168
 msgid "Everyone"
 msgstr ""
 
-#: includes/Plugin.php:167 includes/Texts.php:328
+#: includes/Plugin.php:168 includes/Texts.php:328
 msgid "For whom"
 msgstr ""
 
-#: includes/Plugin.php:167
+#: includes/Plugin.php:168
 msgid "Logged in"
 msgstr ""
 
-#: includes/Plugin.php:167
+#: includes/Plugin.php:168
 msgid "Visitors"
 msgstr ""
 
-#: includes/Plugin.php:167
+#: includes/Plugin.php:168
 msgid "Visitors: not logged in."
 msgstr ""
 
-#: includes/Plugin.php:168
+#: includes/Plugin.php:169
 msgid "Empty: from now."
 msgstr ""
 
-#: includes/Plugin.php:168
+#: includes/Plugin.php:169
 msgid "From"
 msgstr ""
 
-#: includes/Plugin.php:169
+#: includes/Plugin.php:170
 msgid "Empty: until you turn it off."
 msgstr ""
 
-#: includes/Plugin.php:169
+#: includes/Plugin.php:170
 msgid "To"
 msgstr ""
 
-#: includes/Plugin.php:170 includes/Texts.php:325
+#: includes/Plugin.php:171 includes/Texts.php:325
 msgid "Days of the week"
 msgstr ""
 
-#: includes/Plugin.php:171
+#: includes/Plugin.php:172
 msgid "Empty: all day."
 msgstr ""
 
-#: includes/Plugin.php:171
+#: includes/Plugin.php:172
 msgid "From the hour"
 msgstr ""
 
-#: includes/Plugin.php:172
+#: includes/Plugin.php:173
 msgid "Past midnight works too: 22:00 to 02:00."
 msgstr ""
 
-#: includes/Plugin.php:172
+#: includes/Plugin.php:173
 msgid "To the hour"
 msgstr ""
 
-#: includes/Plugin.php:173 includes/Texts.php:330 layouts/door/layout.php:21
+#: includes/Plugin.php:174 includes/Texts.php:330 layouts/door/layout.php:21
 msgid "Once it is closed"
 msgstr ""
 
-#: includes/Plugin.php:174
+#: includes/Plugin.php:175
 msgid "It waits in a small sign in the corner"
 msgstr ""
 
-#: includes/Plugin.php:175
+#: includes/Plugin.php:176
 msgid "It comes back on the next page"
 msgstr ""
 
-#: includes/Plugin.php:176
+#: includes/Plugin.php:177
 msgid "It comes back the next day"
 msgstr ""
 
-#: includes/Plugin.php:177
+#: includes/Plugin.php:178
 msgid "It comes back after a week"
 msgstr ""
 
-#: includes/Plugin.php:178
+#: includes/Plugin.php:179
 msgid "It does not come back"
 msgstr ""
 
-#: includes/Plugin.php:181 includes/Texts.php:161
+#: includes/Plugin.php:182 includes/Texts.php:161
 msgid "On the site"
 msgstr ""
 
-#: includes/Plugin.php:211
+#: includes/Plugin.php:212
 msgid "Paper"
 msgstr ""
 
-#: includes/Plugin.php:212
+#: includes/Plugin.php:213
 msgid "Amber"
 msgstr ""
 
-#: includes/Plugin.php:213
+#: includes/Plugin.php:214
 msgid "Sale"
 msgstr ""
 
-#: includes/Plugin.php:214
+#: includes/Plugin.php:215
 msgid "Slate"
 msgstr ""
 
-#: includes/Plugin.php:215
+#: includes/Plugin.php:216
 msgid "Mint"
 msgstr ""
 
-#: includes/Plugin.php:216
+#: includes/Plugin.php:217
 msgid "Ocean"
 msgstr ""
 
-#: includes/Plugin.php:217
+#: includes/Plugin.php:218
 msgid "Blush"
 msgstr ""
 
-#: includes/Plugin.php:218
+#: includes/Plugin.php:219
 msgid "Plum"
 msgstr ""
 
-#: includes/Plugin.php:219
+#: includes/Plugin.php:220
 msgid "Café"
 msgstr ""
 
-#: includes/Plugin.php:220
+#: includes/Plugin.php:221
 msgid "Chalkboard"
 msgstr ""
 
-#: includes/Plugin.php:221
+#: includes/Plugin.php:222
 msgid "Kraft"
 msgstr ""
 
-#: includes/Plugin.php:222
+#: includes/Plugin.php:223
 msgid "Enamel"
 msgstr ""
 
 #. translators: %s: the reason, as WordPress says it.
-#: includes/Plugin.php:263
+#: includes/Plugin.php:264
 #, php-format
 msgid "Picture not copied: %s"
 msgstr ""
 
-#: includes/Plugin.php:269
+#: includes/Plugin.php:270
 msgid "Its picture is too small for a notice: choose a larger one"
 msgstr ""
 
 #. translators: %s: the reason, as WordPress says it.
-#: includes/Plugin.php:277
+#: includes/Plugin.php:278
 #, php-format
 msgid "File not copied: %s"
 msgstr ""
 
-#: includes/Plugin.php:555
+#: includes/Plugin.php:566
 msgid "This notice is not published yet. Open it in Taselo Popups and choose Publish. Visitors do not see this message."
 msgstr ""
 
-#: includes/Plugin.php:695 includes/Site.php:193
+#: includes/Plugin.php:706 includes/Site.php:214
 msgid "Stop the words"
 msgstr ""
 
 #. translators: %s: the heading or the first words of a notice.
-#: includes/Plugin.php:728
+#: includes/Plugin.php:739
 #, php-format
 msgid "Open again: %s"
 msgstr ""
 
 #. translators: %s: an email address.
-#: includes/Plugin.php:767
+#: includes/Plugin.php:778
 #, php-format
 msgid "It is on its way to %s too."
 msgstr ""
 
 #. translators: %s: a discount code, such as WELCOME10.
-#: includes/Plugin.php:776
+#: includes/Plugin.php:787
 #, php-format
 msgid "Copy the code %s"
 msgstr ""
 
-#: includes/Plugin.php:794
+#: includes/Plugin.php:805
 msgid "Your name"
 msgstr ""
 
-#: includes/Plugin.php:795
+#: includes/Plugin.php:806
 msgid "Your email address"
 msgstr ""
 
-#: includes/Plugin.php:799
+#: includes/Plugin.php:810
 msgid "Privacy policy"
 msgstr ""
 
-#: includes/Plugin.php:800
+#: includes/Plugin.php:811
 msgid "Leave this empty"
 msgstr ""
 
-#: includes/Site.php:188
+#: includes/Site.php:209
 msgid "days"
 msgstr ""
 
-#: includes/Site.php:189
+#: includes/Site.php:210
 msgid "day"
 msgstr ""
 
-#: includes/Site.php:190
+#: includes/Site.php:211
 msgctxt "hours, short, in a countdown"
 msgid "h"
 msgstr ""
 
-#: includes/Site.php:191
+#: includes/Site.php:212
 msgctxt "minutes, short, in a countdown"
 msgid "m"
 msgstr ""
 
-#: includes/Site.php:192
+#: includes/Site.php:213
 msgctxt "seconds, short, in a countdown"
 msgid "s"
 msgstr ""
 
-#: includes/Site.php:194
+#: includes/Site.php:215
 msgid "Let the words run"
 msgstr ""
 
-#: includes/Site.php:198
+#: includes/Site.php:219
 msgid "The code is copied: paste it at the checkout."
 msgstr ""
 
-#: includes/Site.php:199
+#: includes/Site.php:220
 msgid "Write your email address."
 msgstr ""
 
-#: includes/Site.php:200 includes/Visitors.php:108
+#: includes/Site.php:221 includes/Visitors.php:109
 msgid "Tick the box to agree first."
 msgstr ""
 
@@ -1979,7 +2043,7 @@ msgstr ""
 msgid "Exported: %d."
 msgstr ""
 
-#: includes/Texts.php:109 includes/Transfer.php:118
+#: includes/Texts.php:109 includes/Transfer.php:123
 msgid "This is not a file of Taselo Popups. Export it again from the other site."
 msgstr ""
 
@@ -2770,278 +2834,302 @@ msgid "Off: visitors see it only in the pages where you place it."
 msgstr ""
 
 #: includes/Texts.php:346
-msgid "It goes on the site when you choose Publish."
+msgid "It has a rule of an add-on that is not on: nobody sees it until the add-on is back."
 msgstr ""
 
 #: includes/Texts.php:347
-msgid "On the site; your latest changes go there when you choose Publish."
+msgid "Show it without that rule"
 msgstr ""
 
 #: includes/Texts.php:348
-msgid "On the site, by its rules."
+msgid "It goes on the site when you choose Publish."
 msgstr ""
 
 #: includes/Texts.php:349
+msgid "On the site; your latest changes go there when you choose Publish."
+msgstr ""
+
+#: includes/Texts.php:350
+msgid "On the site, by its rules."
+msgstr ""
+
+#: includes/Texts.php:351
 msgid "The picture has no description, for who cannot see it."
 msgstr ""
 
 #. translators: %s: a name or words.
-#: includes/Texts.php:351
+#: includes/Texts.php:353
 #, php-format
 msgid "It appears only with a click: link to %s in your pages, or choose the part in When."
 msgstr ""
 
-#: includes/Texts.php:352
+#: includes/Texts.php:354
 msgid "Where: no page chosen yet."
 msgstr ""
 
-#: includes/Texts.php:353
+#: includes/Texts.php:355
 msgid "Days: the last one comes before the first."
 msgstr ""
 
-#: includes/Texts.php:354
+#: includes/Texts.php:356
 msgid "Hours: it starts and ends at the same time, so it shows all day."
 msgstr ""
 
-#: includes/Texts.php:355
+#: includes/Texts.php:357
 msgid "Open it with a link"
 msgstr ""
 
-#: includes/Texts.php:356
+#: includes/Texts.php:358
 msgid "A link to this address, in any page or menu, opens the notice: whatever its rules."
 msgstr ""
 
-#: includes/Texts.php:357
+#: includes/Texts.php:359
 msgid "In a page, as a card"
 msgstr ""
 
-#: includes/Texts.php:358
+#: includes/Texts.php:360
 msgid "Add the Taselo Popups block and choose this notice, or use the shortcode."
 msgstr ""
 
-#: includes/Texts.php:359
+#: includes/Texts.php:361
 msgid "Shortcode"
 msgstr ""
 
-#: includes/Texts.php:360
+#: includes/Texts.php:362
 msgid "To look at"
 msgstr ""
 
-#: includes/Texts.php:361
+#: includes/Texts.php:363
 msgid "Publishing"
 msgstr ""
 
-#: includes/Texts.php:362
+#: includes/Texts.php:364
 msgid "Your site changes only when you choose Publish."
 msgstr ""
 
-#: includes/Texts.php:363
+#: includes/Texts.php:365
 msgid "Design"
 msgstr ""
 
-#: includes/Texts.php:365
+#: includes/Texts.php:367
 msgid "When"
 msgstr ""
 
-#: includes/Texts.php:367
+#: includes/Texts.php:369
 msgid "Colour"
 msgstr ""
 
-#: includes/Texts.php:368
+#: includes/Texts.php:370
 msgid "Settings found"
 msgstr ""
 
-#: includes/Texts.php:369
+#: includes/Texts.php:371
 msgid "No setting found."
 msgstr ""
 
-#: includes/Texts.php:370
+#: includes/Texts.php:372
 msgid "This setting needs another one first: another layout, a picture, or another choice."
 msgstr ""
 
-#: includes/Texts.php:371
+#: includes/Texts.php:373
 msgid "Find a setting"
 msgstr ""
 
-#: includes/Texts.php:372
+#: includes/Texts.php:374
 msgid "All the steps"
 msgstr ""
 
-#: includes/Texts.php:373
+#: includes/Texts.php:375
 msgid "First steps"
 msgstr ""
 
-#: includes/Texts.php:374
+#: includes/Texts.php:376
 msgid "Hide the first steps"
 msgstr ""
 
-#: includes/Texts.php:375
+#: includes/Texts.php:377
 msgid "The first steps are hidden. Use it shows them again."
 msgstr ""
 
-#: includes/Texts.php:376
+#: includes/Texts.php:378
 msgid "Done"
 msgstr ""
 
-#: includes/Texts.php:377
+#: includes/Texts.php:379
 msgid "Done: this notice is on your site."
 msgstr ""
 
-#: includes/Texts.php:378
+#: includes/Texts.php:380
 msgid "Welcome to Taselo Popups"
 msgstr ""
 
-#: includes/Texts.php:379
+#: includes/Texts.php:381
 msgid "Four steps, and your notice is on your site:"
 msgstr ""
 
-#: includes/Texts.php:380
+#: includes/Texts.php:382
 msgid "The first steps stay at the top of the options, and tick themselves as you go."
 msgstr ""
 
-#: includes/Texts.php:381
+#: includes/Texts.php:383
 msgid "Read the guide"
 msgstr ""
 
-#: includes/Texts.php:382
+#: includes/Texts.php:384
 msgid "Start: write the message"
 msgstr ""
 
-#: includes/Texts.php:383
+#: includes/Texts.php:385
 msgid "Help"
 msgstr ""
 
-#: includes/Texts.php:384
+#: includes/Texts.php:386
 msgid "Show the first steps"
 msgstr ""
 
-#: includes/Texts.php:385
+#: includes/Texts.php:387
 msgid "Close without saving?"
 msgstr ""
 
-#: includes/Texts.php:386
+#: includes/Texts.php:388
 msgid "Your changes will be lost."
 msgstr ""
 
-#: includes/Texts.php:387
+#: includes/Texts.php:389
 msgid "Close without saving"
 msgstr ""
 
-#: includes/Texts.php:388
+#: includes/Texts.php:390
 msgid "Keep editing"
 msgstr ""
 
-#: includes/Texts.php:389
+#: includes/Texts.php:391
 msgid "Save"
 msgstr ""
 
-#: includes/Texts.php:391
-msgid "The same for all your Taselo plugins."
-msgstr ""
-
 #: includes/Texts.php:392
-msgid "Choose them in the Hub"
+msgid "Colours of your site"
 msgstr ""
 
 #: includes/Texts.php:393
-msgid "Administrators"
+msgid "Choose them once: every Taselo plugin has them among its quick styles, as Your colours."
 msgstr ""
 
 #: includes/Texts.php:394
-msgid "Only people who manage the site."
-msgstr ""
-
-#: includes/Texts.php:395
-msgid "Editors and administrators"
+msgid "Main colour"
 msgstr ""
 
 #: includes/Texts.php:396
-msgid "Anyone who can edit every page."
+msgid "Use the colours of the theme"
 msgstr ""
 
 #: includes/Texts.php:397
-msgid "Authors too"
+msgid "Now they are your theme’s colours."
 msgstr ""
 
 #: includes/Texts.php:398
-msgid "They come back if you install it again."
+msgid "Administrators"
 msgstr ""
 
 #: includes/Texts.php:399
+msgid "Only people who manage the site."
+msgstr ""
+
+#: includes/Texts.php:400
+msgid "Editors and administrators"
+msgstr ""
+
+#: includes/Texts.php:401
+msgid "Anyone who can edit every page."
+msgstr ""
+
+#: includes/Texts.php:402
+msgid "Authors too"
+msgstr ""
+
+#: includes/Texts.php:403
+msgid "They come back if you install it again."
+msgstr ""
+
+#: includes/Texts.php:404
 msgid "Delete them too"
 msgstr ""
 
+#: includes/Texts.php:405
+msgid "Saved"
+msgstr ""
+
 #. translators: %d: a number.
-#: includes/Texts.php:402
+#: includes/Texts.php:407
 #, php-format
 msgid "%d found"
 msgstr ""
 
-#: includes/Texts.php:403
+#: includes/Texts.php:408
 msgid "Clear the search"
 msgstr ""
 
-#: includes/Texts.php:404
+#: includes/Texts.php:409
 msgid "Search"
 msgstr ""
 
-#: includes/Texts.php:405
+#: includes/Texts.php:410
 msgid "Expand the panel"
 msgstr ""
 
-#: includes/Texts.php:406
+#: includes/Texts.php:411
 msgid "Back to WordPress"
 msgstr ""
 
-#: includes/Texts.php:407
+#: includes/Texts.php:412
 msgid "Reduce the panel"
 msgstr ""
 
-#: includes/Texts.php:408
+#: includes/Texts.php:413
 msgid "Hide the options"
 msgstr ""
 
-#: includes/Texts.php:409
+#: includes/Texts.php:414
 msgid "Show the options"
 msgstr ""
 
-#: includes/Texts.php:410
+#: includes/Texts.php:415
 msgid "The layout of each screen"
 msgstr ""
 
-#: includes/Texts.php:412
+#: includes/Texts.php:417
 msgid "Each screen has its own layout. Choose one to change it."
 msgstr ""
 
-#: includes/Texts.php:413
+#: includes/Texts.php:418
 msgid "The same on a computer, a tablet and a phone: it fits each screen by itself."
 msgstr ""
 
-#: includes/Texts.php:414
+#: includes/Texts.php:419
 msgid "Write the message"
 msgstr ""
 
-#: includes/Texts.php:415
+#: includes/Texts.php:420
 msgid "A heading, a few words, and a button if it leads somewhere."
 msgstr ""
 
-#: includes/Texts.php:416
+#: includes/Texts.php:421
 msgid "Choose how it looks"
 msgstr ""
 
-#: includes/Texts.php:417
+#: includes/Texts.php:422
 msgid "In Design, the layout, and its colours."
 msgstr ""
 
-#: includes/Texts.php:418
+#: includes/Texts.php:423
 msgid "In When: when, where, for whom, and what happens once it is closed."
 msgstr ""
 
-#: includes/Texts.php:419
+#: includes/Texts.php:424
 msgid "Your site changes when you choose Publish."
 msgstr ""
 
-#: includes/Texts.php:420
+#: includes/Texts.php:425
 msgid "Go there"
 msgstr ""
 
@@ -3050,18 +3138,32 @@ msgid "Choose the notices to export."
 msgstr ""
 
 #. translators: %s: the title of a page or a category.
-#: includes/Transfer.php:129
+#: includes/Transfer.php:134
 #, php-format
 msgid "Page not found here: %s"
 msgstr ""
 
+#: includes/Transfer.php:147
+msgid "Its form is of the other site: choose one of this site."
+msgstr ""
+
+#: includes/Transfer.php:150
+msgid "The part of the page it uses may not be here: choose it again."
+msgstr ""
+
 #. translators: %s: the name of a product.
-#: includes/Transfer.php:140
+#. translators: %s: the name of a category.
+#: includes/Transfer.php:162
+#, php-format
+msgid "Category not found here: %s"
+msgstr ""
+
+#: includes/Transfer.php:162
 #, php-format
 msgid "Product not found here: %s"
 msgstr ""
 
-#: includes/Transfer.php:172
+#: includes/Transfer.php:196
 msgid "You cannot add files to this site."
 msgstr ""
 
@@ -3069,11 +3171,11 @@ msgstr ""
 msgid "(no title)"
 msgstr ""
 
-#: includes/Visitors.php:105
+#: includes/Visitors.php:106
 msgid "This email address does not look right."
 msgstr ""
 
-#: includes/Visitors.php:114
+#: includes/Visitors.php:115
 msgid "Too many tries. Try again in a few minutes."
 msgstr ""
 

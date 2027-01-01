@@ -44,8 +44,14 @@ final class Site {
 		return $html;
 	}
 
-	/** Not in the preview of a Taselo panel, ours or another plugin's, nor where WordPress shows a page for another reason (embeds, the customizer's frames are fine). */
+	/** What the address of a page says while it is being written in a page builder: a notice would cover what is being written. */
+	private const WRITING = array( 'elementor-preview', 'et_fb', 'fl_builder', 'bricks', 'ct_builder', 'oxygen_iframe', 'breakdance_iframe', 'brizy-edit', 'brizy-edit-iframe', 'vc_editable', 'vcv-editable', 'tve', 'fb-edit' );
+
+	/** Not in the preview of a Taselo panel, ours or another plugin's, nor in a page builder, nor where WordPress shows a page for another reason (embeds, the customizer's frames are fine). */
 	private function wanted(): bool {
+		if ( is_user_logged_in() && array_intersect( self::WRITING, array_map( 'strval', array_keys( $_GET ) ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only says whether the page is open in a page builder.
+			return false;
+		}
 		return ! is_admin() && ! is_embed() && ! is_feed() && ! wp_doing_ajax() && ! preg_grep( '/^taselo_[a-z]+_(frame|preview)$/', array_map( 'strval', array_keys( $_GET ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only says whether this is the preview of a Taselo plugin.
 	}
 
@@ -76,7 +82,7 @@ final class Site {
 	 * A notice with a rule of an add-on that says who sees it, or when: while that add-on is not here nobody can tell, so
 	 * it waits. Shown to everyone it would say the wrong thing.
 	 */
-	private static function waits( array $data ): bool {
+	public static function waits( array $data ): bool {
 		return ! empty( $data['rule_of'] ) && ! has_filter( 'taselo_popups_rules' );
 	}
 
@@ -99,21 +105,31 @@ final class Site {
 		if ( ! $data || ( $itself && self::waits( $data ) ) || self::over( $this->plugin->clean( $data ) ) ) {
 			return false;
 		}
-		$data = $here[ $id ] ?? Languages::view( $this->plugin->clean( $data ), $id );
-		if ( ! $itself ) {
-			$data['on'] = 'click';
-		} elseif ( 'click' === $data['on'] ) {
-			$data['on']    = 'load';
-			$data['delay'] = 0;
+		// As on its own pages: an add-on may show other words here, or write two versions of it.
+		$mine    = array_filter( $here, static fn( $key ): bool => $key === $id || str_starts_with( (string) $key, $id . '--' ), ARRAY_FILTER_USE_KEY );
+		$brought = $mine ? $mine : array_filter( (array) apply_filters( 'taselo_popups_here', array( $id => Languages::view( $this->plugin->clean( $data ), $id ) ) ), 'is_array' );
+		if ( ! $brought ) {
+			return false;
 		}
-		$this->here[ $id ] = $data;
+		$layouts = array();
+		foreach ( $brought as $key => $data ) {
+			if ( ! $itself ) {
+				$data['on']     = 'click';
+				$data['target'] = ''; // only the link opens it here: the part chosen is of its own pages
+			} elseif ( 'click' === $data['on'] ) {
+				$data['on']    = 'load';
+				$data['delay'] = 0;
+			}
+			$this->here[ $key ] = $data;
+			$layouts            = array_merge( $layouts, array_values( Plugin::screens( $data ) ) );
+		}
 		if ( did_action( 'wp_enqueue_scripts' ) && ! doing_action( 'wp_enqueue_scripts' ) ) { // the head is written: its styles go at the foot
 			wp_enqueue_style( 'taselo-popups-style' );
 			wp_enqueue_script( 'taselo-popups-view' );
 			$this->words();
 			wp_register_style( 'taselo-popups-brought', false, array( 'taselo-popups-style' ), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- no file: only the lines below.
 			wp_enqueue_style( 'taselo-popups-brought' );
-			wp_add_inline_style( 'taselo-popups-brought', Layouts::css( array_map( static fn( string $key ): array => array( $key ), Plugin::screens( $data ) ) ) );
+			wp_add_inline_style( 'taselo-popups-brought', Layouts::css( array_map( static fn( string $key ): array => array( $key ), array_unique( $layouts ) ) ) );
 		}
 		return true;
 	}
@@ -153,10 +169,15 @@ final class Site {
 		if ( ! $term instanceof \WP_Term ) {
 			return false;
 		}
-		if ( ( is_category() || is_tag() || is_tax() ) && get_queried_object_id() === $id ) {
+		// A category has in it what is in the ones under it, as its own page shows.
+		if ( ( is_category() || is_tag() || is_tax() ) && ( get_queried_object_id() === $id || term_is_ancestor_of( $id, get_queried_object_id(), $term->taxonomy ) ) ) {
 			return true;
 		}
-		return is_singular() && has_term( $id, $term->taxonomy, get_queried_object_id() );
+		if ( ! is_singular() ) {
+			return false;
+		}
+		$under = is_taxonomy_hierarchical( $term->taxonomy ) ? get_term_children( $id, $term->taxonomy ) : array();
+		return has_term( array_merge( array( $id ), is_array( $under ) ? array_map( 'intval', $under ) : array() ), $term->taxonomy, get_queried_object_id() );
 	}
 
 	/** The script and the styles, only on the pages that have a notice. */

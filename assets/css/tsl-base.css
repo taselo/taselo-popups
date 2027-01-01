@@ -256,6 +256,8 @@
 	max-height: none;
 	border-radius: 4px;
 	box-shadow: 0 20px 70px rgba(0, 0, 0, 0.6);
+}
+.tsl-lightbox.has-zoom .tsl-lightbox__stage:not(.is-zoomed) img.tsl-lightbox__photo {
 	cursor: zoom-in;
 }
 .tsl-lightbox .tsl-lightbox__photo {
@@ -362,6 +364,7 @@
 	place-items: safe center;
 	padding: 0 !important;
 	overflow: auto;
+	overscroll-behavior: contain; /* at the edge, a swipe is not the Back of the browser */
 	touch-action: pan-x pan-y;
 	cursor: grab;
 }
@@ -426,6 +429,10 @@
 	font-size: 17px;
 	text-align: center;
 	text-wrap: balance;
+}
+.tsl-lightbox__title {
+	display: block;
+	font-weight: 700;
 }
 .tsl-lightbox__info {
 	display: block;

@@ -89,10 +89,81 @@
 		body.classList.toggle( 'tsl-ntc-push', room.top > 0 || room.bottom > 0 );
 		body.style.setProperty( '--tsl-ntc-top', room.top + 'px' );
 		body.style.setProperty( '--tsl-ntc-bottom', room.bottom + 'px' );
+		if ( above !== room.top ) {
+			const root = document.documentElement;
+			if ( ! above ) {
+				scrollRoom = [ root.style.scrollPaddingTop, parseFloat( window.getComputedStyle( root ).scrollPaddingTop ) || 0 ];
+			}
+			above = room.top;
+			root.style.scrollPaddingTop = above ? scrollRoom[ 1 ] + above + 'px' : scrollRoom[ 0 ];
+			headers();
+		}
 	}
+	let scrollRoom = [ '', 0 ]; // what the theme keeps free above a part reached with a link
+	/* The header of a theme that stays at the top of the screen goes under the bars too, and a link to a part of the page stops below them. */
+	const HEADERS = 'header, header *, nav, body > *, [class*="header"], [id*="header"], [class*="sticky"], [class*="navbar"]';
+	const lowered = new Map(); // header => { own: its top, was: what its style said, put: what we wrote }
+	let above = 0; // the room the bars take at the top
+	let looking = 0;
+	function headers() {
+		looking = 0;
+		const give = ( el, h ) => {
+			if ( el.style.top === h.put ) { // changed since by the theme: it is not ours to put back
+				el.style.setProperty( 'top', h.was[ 0 ], h.was[ 1 ] );
+			}
+			lowered.delete( el );
+		};
+		if ( ! above ) {
+			lowered.forEach( ( h, el ) => give( el, h ) );
+			return;
+		}
+		const bar = document.getElementById( 'wpadminbar' );
+		const edge = bar && window.getComputedStyle( bar ).position === 'fixed' ? bar.offsetHeight : 0;
+		document.querySelectorAll( HEADERS ).forEach( ( el ) => {
+			if ( el === bar || el.closest( '#wpadminbar, .tsl-ntc-all, .tsl-ntc' ) ) {
+				return;
+			}
+			const now = window.getComputedStyle( el );
+			const stays = now.position === 'fixed' || now.position === 'sticky';
+			const h = lowered.get( el );
+			if ( h && ( ! stays || el.style.top !== h.put ) ) {
+				give( el, h );
+			} else if ( h ) {
+				return;
+			}
+			const top = parseFloat( window.getComputedStyle( el ).top );
+			if ( ! stays || ! ( top >= 0 && top <= edge + 1 ) || el.offsetWidth < window.innerWidth * 0.6 || ! el.offsetHeight || el.offsetHeight > window.innerHeight * 0.5 || [ ...lowered.keys() ].some( ( x ) => x.contains( el ) ) ) {
+				return;
+			}
+			lowered.set( el, { own: top, was: [ el.style.getPropertyValue( 'top' ), el.style.getPropertyPriority( 'top' ) ], put: '' } );
+		} );
+		lowered.forEach( ( h, el ) => {
+			el.style.setProperty( 'top', h.own + above + 'px', 'important' );
+			h.put = el.style.top;
+		} );
+	}
+	function lookAgain() {
+		if ( above && ! looking ) {
+			looking = setTimeout( headers, 120 ); // a header that holds on only once the page scrolls
+		}
+	}
+	window.addEventListener( 'scroll', lookAgain, { passive: true } );
+
+	/* What is measured again when a notice that is open changes: a bar that has become shorter, a sheet too tall for the screen. */
+	const grown = window.ResizeObserver ? new ResizeObserver( ( list ) => {
+		const open = new Set( [ ...pushing ].filter( ( n ) => list.some( ( x ) => n.box.contains( x.target ) ) ) );
+		open.forEach( ( n ) => n.fit() );
+		if ( [ ...open ].some( ( n ) => PUSH[ n.layout ] ) ) {
+			push();
+		}
+	} ) : null;
+
 	window.addEventListener( 'resize', () => {
 		if ( pushing.size ) {
 			ownRoom();
+			pushing.forEach( ( n ) => n.fit() );
+			lowered.forEach( ( h, el ) => el.style.setProperty( 'top', h.was[ 0 ], h.was[ 1 ] ) );
+			lowered.clear(); // another width, perhaps another header
 			push();
 		}
 		hold();
@@ -179,31 +250,32 @@
 	}
 
 	/**
-	 * Its days, as the visitor's calendar says them: from the first to the last, both included. Hours that go past
-	 * midnight belong to the day they began: after midnight, the day is still the one before.
+	 * Its days, as the calendar of the site says them (as its hours and its countdown): from the first to the last, both
+	 * included. Hours that go past midnight belong to the day they began: after midnight, the day is still the one before.
 	 */
 	function inItsDays( r ) {
-		const d = new Date();
+		const now = siteNow();
+		const d = new Date( Date.UTC( now.y, now.m - 1, now.d ) );
 		const from = minutes( ( r.hours || [] )[ 0 ] );
 		const to = minutes( ( r.hours || [] )[ 1 ] );
-		if ( from !== null && to !== null && from > to && siteNow().min < to ) {
-			d.setDate( d.getDate() - 1 );
+		if ( from !== null && to !== null && from > to && now.min < to ) {
+			d.setUTCDate( d.getUTCDate() - 1 );
 		}
-		const today = d.getFullYear() + '-' + String( d.getMonth() + 1 ).padStart( 2, '0' ) + '-' + String( d.getDate() ).padStart( 2, '0' );
+		const today = d.toISOString().slice( 0, 10 );
 		return ( ! r.from || today >= r.from ) && ( ! r.to || today <= r.to );
 	}
 
-	/** The day of the week (1 Monday … 7 Sunday) and the minutes of the day, now, at the site. */
+	/** The date, the day of the week (1 Monday … 7 Sunday) and the minutes of the day, now, at the site. */
 	function siteNow() {
 		const d = new Date();
 		try {
 			if ( site.tz ) {
-				const parts = Object.fromEntries( new Intl.DateTimeFormat( 'en-GB', { timeZone: site.tz, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } ).formatToParts( d ).map( ( x ) => [ x.type, x.value ] ) );
-				return { day: [ 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun' ].indexOf( parts.weekday ) + 1, min: Number( parts.hour ) * 60 + Number( parts.minute ) };
+				const parts = Object.fromEntries( new Intl.DateTimeFormat( 'en-GB', { timeZone: site.tz, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } ).formatToParts( d ).map( ( x ) => [ x.type, x.value ] ) );
+				return { y: Number( parts.year ), m: Number( parts.month ), d: Number( parts.day ), day: [ 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun' ].indexOf( parts.weekday ) + 1, min: Number( parts.hour ) * 60 + Number( parts.minute ) };
 			}
 		} catch ( e ) {} // a time zone the browser does not know: the site's offset from UTC
 		const at = new Date( d.getTime() + ( Number( site.off ) || 0 ) * 60000 );
-		return { day: at.getUTCDay() || 7, min: at.getUTCHours() * 60 + at.getUTCMinutes() };
+		return { y: at.getUTCFullYear(), m: at.getUTCMonth() + 1, d: at.getUTCDate(), day: at.getUTCDay() || 7, min: at.getUTCHours() * 60 + at.getUTCMinutes() };
 	}
 	const minutes = ( hhmm ) => ( /^\d\d:\d\d$/.test( hhmm || '' ) ? Number( hhmm.slice( 0, 2 ) ) * 60 + Number( hhmm.slice( 3 ) ) : null );
 
@@ -307,6 +379,11 @@
 	let stopping = null; // the notice that stops the visitor, while it is open
 	const waiting = []; // notices that stop the visitor and came while another was open: they wait for the next page
 
+	/** The small signs, one over the other, with no gap and none on top of another. */
+	function signs() {
+		[ ...document.querySelectorAll( '.tsl-ntc__sign:not([hidden])' ) ].filter( ( x ) => ! x.tslGoes ).forEach( ( x, i ) => x.style.setProperty( '--at', String( i ) ) );
+	}
+
 	class Notice {
 		constructor( el ) {
 			this.el = el;
@@ -402,8 +479,13 @@
 				this.el.classList.add( 'is-in' );
 				this.el.dispatchEvent( new CustomEvent( 'tsl-notice-in', { bubbles: true, detail: { layout: this.layout, kept, asked: !! by && ! this.preview } } ) ); // for the layouts of add-ons
 				pushing.add( this );
+				this.fit();
 				push();
 				hold();
+				if ( grown ) {
+					grown.observe( this.box );
+					[ ...this.box.children ].forEach( ( x ) => grown.observe( x ) );
+				}
 				if ( popup && ! this.preview ) {
 					this.box.focus( { preventScroll: true } ); // the notice itself: no ring on a button nobody reached, no keyboard up on a phone
 				}
@@ -425,6 +507,10 @@
 			this.aim( false );
 			this.el.dispatchEvent( new CustomEvent( 'tsl-notice-out', { bubbles: true, detail: { layout: this.layout, went: !! went, aside: !! aside } } ) );
 			pushing.delete( this );
+			if ( grown ) {
+				grown.unobserve( this.box );
+				[ ...this.box.children ].forEach( ( x ) => grown.unobserve( x ) );
+			}
 			push();
 			this.el.style.removeProperty( '--pull' );
 			const end = () => {
@@ -507,13 +593,23 @@
 			place();
 		}
 
+		/** What depends on its size: a sheet taller than the screen scrolls with the finger, a door sign with no room under it keeps its button inside. */
+		fit() {
+			const layout = this.layout;
+			this.el.classList.toggle( 'is-tall', layout === 'sheet' && this.box.scrollHeight > this.box.clientHeight + 1 );
+			this.el.classList.remove( 'is-low' );
+			if ( layout === 'door' ) {
+				this.el.classList.toggle( 'is-low', this.el.offsetTop + this.box.offsetTop + this.box.offsetHeight + 64 > window.innerHeight );
+			}
+		}
+
 		showSign() {
 			if ( ! this.sign ) {
 				return;
 			}
-			const all = [ ...document.querySelectorAll( '.tsl-ntc__sign:not([hidden])' ) ];
-			this.sign.style.setProperty( '--at', String( all.length ) );
 			this.sign.hidden = false;
+			this.sign.tslGoes = false;
+			signs();
 			void this.sign.offsetWidth;
 			requestAnimationFrame( () => this.sign.classList.add( 'is-in' ) );
 		}
@@ -521,6 +617,8 @@
 		hideSign() {
 			if ( this.sign && ! this.sign.hidden ) {
 				this.sign.classList.remove( 'is-in' );
+				this.sign.tslGoes = true;
+				signs();
 				setTimeout( () => ( this.sign.hidden = ! this.sign.classList.contains( 'is-in' ) ), still() ? 0 : 450 );
 			}
 		}
@@ -535,17 +633,18 @@
 				return;
 			}
 			// In a popup the focus goes round inside it.
-			const all = [ ...this.box.querySelectorAll( 'a[href], button, input, select, textarea, iframe, [tabindex]:not([tabindex="-1"])' ) ].filter( ( x ) => x.getClientRects().length && ! x.disabled && ! x.closest( '[inert]' ) );
+			const all = [ ...this.box.querySelectorAll( 'a[href], button, input, select, textarea, iframe, [tabindex]:not([tabindex="-1"])' ) ].filter( ( x ) => x.tabIndex >= 0 && x.getClientRects().length && ! x.disabled && ! x.closest( '[inert]' ) ); // not the field only machines fill in
 			if ( ! all.length ) {
 				e.preventDefault();
 				return;
 			}
 			const first = all[ 0 ];
 			const last = all[ all.length - 1 ];
-			if ( e.shiftKey && ( document.activeElement === first || document.activeElement === this.box ) ) {
+			const at = document.activeElement; // the notice itself, or the thanks: the next one is found from where it is
+			if ( e.shiftKey && ( at === this.box || ! all.some( ( x ) => x !== at && at.compareDocumentPosition( x ) & Node.DOCUMENT_POSITION_PRECEDING ) ) ) {
 				e.preventDefault();
 				last.focus();
-			} else if ( ! e.shiftKey && document.activeElement === last ) {
+			} else if ( ! e.shiftKey && ( at === last || ! all.some( ( x ) => at.compareDocumentPosition( x ) & Node.DOCUMENT_POSITION_FOLLOWING ) ) ) {
 				e.preventDefault();
 				first.focus();
 			}
@@ -572,13 +671,13 @@
 					this.el.style.setProperty( '--pull', y + 'px' );
 				}
 			} );
-			const done = () => {
+			const done = ( e ) => {
 				if ( from === null ) {
 					return;
 				}
 				from = null;
 				this.el.classList.remove( 'is-pulled' );
-				if ( y > Math.min( 120, this.box.offsetHeight * 0.3 ) ) {
+				if ( e.type === 'pointerup' && y > Math.min( 120, this.box.offsetHeight * 0.3 ) ) {
 					this.close();
 				} else {
 					this.el.style.removeProperty( '--pull' );
@@ -653,7 +752,7 @@
 						seen.disconnect();
 						go();
 					}
-				}, { threshold: Math.min( 0.25, 0.25 * window.innerHeight / Math.max( 1, part.offsetHeight ) ) } ); // a part of it, but never more than a screen can hold: a tall one would never be seen
+				}, { threshold: Math.min( 0.25, 0.25 * window.innerHeight / Math.max( 1, part.getBoundingClientRect().height ) ) } ); // a part of it, but never more than a screen can hold: a tall one would never be seen
 				seen.observe( part );
 			} else if ( r.on === 'idle' ) {
 				let timer = 0;
@@ -766,6 +865,7 @@
 	/* A discount code, copied with one tap. ------------------------------------------------------- */
 	async function copy( button ) {
 		const code = button.getAttribute( 'data-copy' ) || '';
+		let done = true;
 		try {
 			await navigator.clipboard.writeText( code );
 		} catch ( e ) {
@@ -776,8 +876,13 @@
 			sel.removeAllRanges();
 			sel.addRange( range );
 			try {
-				document.execCommand( 'copy' );
-			} catch ( e2 ) {}
+				done = document.execCommand( 'copy' );
+			} catch ( e2 ) {
+				done = false;
+			}
+		}
+		if ( ! done ) {
+			return; // it stays selected, ready to copy by hand: nothing says it was copied
 		}
 		const label = button.querySelector( '.tsl-ntc__copied' );
 		const said = button.parentNode.querySelector( '.tsl-ntc__said' );
@@ -893,7 +998,7 @@
 			} ) ) } );
 			const answer = await r.json().catch( () => ( {} ) );
 			if ( ! r.ok ) {
-				throw new Error( /^taselo_/.test( answer.code || '' ) ? answer.message : '' ); // WordPress's own refusals say nothing to a visitor
+				throw Object.assign( new Error( 'refused' ), { said: /^taselo_/.test( answer.code || '' ) ? answer.message : '' } ); // WordPress's own refusals say nothing to a visitor
 			}
 			thank( form, id === 'preview' ? sampleGift( form ) : answer );
 			if ( id && id !== 'preview' ) {
@@ -901,7 +1006,7 @@
 				form.dispatchEvent( new CustomEvent( 'tsl-notice-joined', { bubbles: true, detail: { id, answer } } ) );
 			}
 		} catch ( err ) {
-			say( err.message || words.wrong || 'It did not work. Try again.' );
+			say( err.said || words.wrong || 'It did not work. Try again.' );
 		} finally {
 			form.classList.remove( 'is-busy' );
 		}
@@ -931,7 +1036,7 @@
 		},
 		/** Something the visitor did in a part an add-on put there ('clicked'), counted with the rest. */
 		told( el, what ) {
-			tell( wake( el ).r, what );
+			tell( notices.has( el ) ? notices.get( el ).r : JSON.parse( el.getAttribute( 'data-rules' ) || '{}' ), what ); // a card in the text stays one
 		},
 		/** Opened, as a link to it does. */
 		open( el ) {
@@ -957,8 +1062,12 @@
 				return;
 			}
 			const n = wake( el );
-			if ( n.r.id && ! more.pick.some( ( fn ) => fn( n.r, el ) === false ) ) {
-				n.start();
+			try {
+				if ( n.r.id && ! more.pick.some( ( fn ) => fn( n.r, el ) === false ) ) {
+					n.start();
+				}
+			} catch ( e ) {
+				console.error( e ); // one that cannot start does not stop the others
 			}
 		} );
 	}

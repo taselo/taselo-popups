@@ -101,19 +101,28 @@ final class Languages {
 		}
 	}
 
-	/** A page, post, category or tag in the language of the page being shown; itself when it has no translation. */
-	public static function same( int $id, string $kind ): int {
+	/** A page, post, category or tag in the language of the page being shown, or in the one asked for; itself when it has no translation. */
+	public static function same( int $id, string $kind, string $lang = '' ): int {
 		$which = self::which();
 		if ( '' === $which || ! $id ) {
 			return $id;
 		}
 		if ( 'polylang' === $which ) {
 			$get = 'term' === $kind ? 'pll_get_term' : 'pll_get_post';
-			return function_exists( $get ) ? ( (int) $get( $id ) ?: $id ) : $id;
+			return function_exists( $get ) ? ( (int) ( '' !== $lang ? $get( $id, $lang ) : $get( $id ) ) ?: $id ) : $id;
 		}
 		$term = 'term' === $kind ? get_term( $id ) : null;
 		$type = 'term' === $kind ? ( $term instanceof \WP_Term ? $term->taxonomy : '' ) : (string) get_post_type( $id );
-		return '' === $type ? $id : ( (int) apply_filters( 'wpml_object_id', $id, $type, true ) ?: $id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- a hook of WPML, which answers it.
+		return '' === $type ? $id : ( (int) apply_filters( 'wpml_object_id', $id, $type, true, '' !== $lang ? $lang : null ) ?: $id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- a hook of WPML, which answers it.
+	}
+
+	/** The same page, product or category in every language, with itself. @return int[] */
+	public static function twins( int $id, string $kind ): array {
+		$all = array( $id );
+		foreach ( $id && '' !== self::which() ? self::languages() : array() as $lang ) {
+			$all[] = self::same( $id, $kind, $lang );
+		}
+		return array_values( array_unique( $all ) );
 	}
 
 	/** @return array<string, string> What => words, for one notice. */

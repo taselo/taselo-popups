@@ -307,7 +307,7 @@
 				ask( t( 'Notices from a file' ), [
 					h( 'p', { class: 'tsl-s-help', text: t( 'The pictures are copied here too: the other site must be online.' ) } ),
 					...list.nodes,
-				], () => list.chosen().length && bring( t( 'Copying…' ), list.chosen(), ( notice ) => api( { path: D.path + '/transfer', method: 'POST', data: { notice } } ) ), t( 'Import' ) );
+				], () => list.chosen().length && bring( t( 'Copying…' ), list.chosen(), ( notice ) => api( { path: D.path + '/transfer', method: 'POST', data: { notice, site: String( file.site || '' ) } } ) ), t( 'Import' ) );
 			} } );
 			document.body.append( input );
 			input.click();
@@ -1604,6 +1604,11 @@
 		find: guidePlace,
 		words: { how: t( 'Show me how' ), step: t( '%1$d of %2$d' ), next: t( 'Next' ), back: t( 'Back' ), done: t( 'Got it' ), close: t( 'Close the guide' ), off: t( 'Do not start guides by themselves' ), offSay: t( 'Show me how, under the layout, starts them when you want.' ), name: t( 'Guides start by themselves' ), help: t( 'The first time you choose a layout, a few steps show how it is filled.' ) },
 	} );
+	/** The control of an option; where there are two (the code, alone or as the gift), the one that is seen. */
+	function theControl( key ) {
+		const all = [ ...panel.querySelectorAll( '[data-control="' + key + '"]' ) ];
+		return all.find( ( x ) => ! x.closest( '[hidden]' ) ) || all[ 0 ] || null;
+	}
 	function guidePlace( where ) {
 		const [ what, key ] = where.split( ':' );
 		if ( what === 'preview' ) {
@@ -1612,7 +1617,7 @@
 		}
 		const place = places.find( ( x ) => x.key === key );
 		go( place ? place.tab : 'style' );
-		const node = panel.querySelector( '[data-control="' + key + '"]' );
+		const node = theControl( key );
 		if ( ! node || node.hidden ) {
 			return null;
 		}
@@ -1963,7 +1968,7 @@
 					search.value = '';
 					found.hidden = true;
 					search.focus();
-				} }, h( 'b', { text: x.label } ), h( 'small', { text: x.what } ) ) ) ) : [ h( 'li', { class: 'tsl-s-help', text: t( 'Nothing found.' ) } ) ] ) );
+				} }, h( 'b', { text: x.label } ), h( 'small', { text: ( D.placeKinds || {} )[ x.what ] || x.what } ) ) ) ) : [ h( 'li', { class: 'tsl-s-help', text: t( 'Nothing found.' ) } ) ] ) );
 				found.hidden = false;
 			} catch ( e ) {
 				fail( e );
@@ -2070,6 +2075,7 @@
 				rev = r.rev;
 				hasDraft = false;
 				pending = false;
+				stuck = ''; // decided: what is saved from now on starts from here
 				clearTimeout( saveTimer );
 				past.length = future.length = 0;
 				now = snapshot();
@@ -2084,8 +2090,12 @@
 		watchers.push( () => ( back.hidden = ! hasDraft || ! live ) );
 		const state = h( 'p', { class: 'tsl-s-help' } );
 		watchers.push( () => {
-			state.textContent = ! S.data.active ? t( 'Off: visitors see it only in the pages where you place it.' ) : ! live ? t( 'It goes on the site when you choose Publish.' ) : hasDraft ? t( 'On the site; your latest changes go there when you choose Publish.' ) : t( 'On the site, by its rules.' );
+			state.textContent = D.waits && S.data.rule_of !== 'none' ? t( 'It has a rule of an add-on that is not on: nobody sees it until the add-on is back.' ) : ! S.data.active ? t( 'Off: visitors see it only in the pages where you place it.' ) : ! live ? t( 'It goes on the site when you choose Publish.' ) : hasDraft ? t( 'On the site; your latest changes go there when you choose Publish.' ) : t( 'On the site, by its rules.' );
 		} );
+		const free = D.waits && S.data.rule_of !== 'none' ? h( 'button', { type: 'button', class: 'tsl-s-btn', text: t( 'Show it without that rule' ), onclick: () => {
+			change( () => ( S.data.rule_of = 'none' ) );
+			refresh( true );
+		} } ) : null;
 		const todo = [
 			S.data.picture && ! String( S.data.picture_alt || '' ).trim() && t( 'The picture has no description, for who cannot see it.' ),
 			S.data.on === 'click' && ! String( S.data.target || '' ).trim() && t( 'It appears only with a click: link to %s in your pages, or choose the part in When.', D.anchor ),
@@ -2094,7 +2104,7 @@
 			S.data.hours_from && S.data.hours_from === S.data.hours_to && t( 'Hours: it starts and ends at the same time, so it shows all day.' ),
 		].filter( Boolean );
 		return [
-			h( 'div', { class: 'tsl-s-use' }, control( options.active ), state ),
+			h( 'div', { class: 'tsl-s-use' }, control( options.active ), state, free ),
 			numbersBox(),
 			...extra.use.map( ( fn ) => fn( tools ) ),
 			h( 'h3', { text: t( 'Open it with a link' ) } ),
@@ -2171,7 +2181,7 @@
 			device( p.device );
 		}
 		refresh( true );
-		const node = panel.querySelector( '[data-control="' + p.key + '"]' );
+		const node = theControl( p.key );
 		if ( ! node || node.hidden ) {
 			toast( t( 'This setting needs another one first: another layout, a picture, or another choice.' ) );
 			return;

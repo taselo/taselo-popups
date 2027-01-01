@@ -76,6 +76,11 @@ final class Notice_Store extends Framework\Store {
 		return $post ? (int) $post->ID : 0;
 	}
 
+	/** A title as it was written: for who cannot write HTML, WordPress keeps an & as &amp;. */
+	public static function bare( string $title ): string {
+		return wp_specialchars_decode( $title, ENT_QUOTES );
+	}
+
 	/** @return array<string, \WP_Post> id => its entry, the newest first. */
 	private function read( string $status = 'publish' ): array {
 		$out = array();
@@ -124,7 +129,7 @@ final class Notice_Store extends Framework\Store {
 	}
 
 	public function collections(): array {
-		return array_map( static fn( \WP_Post $p ): string => '' !== $p->post_title ? $p->post_title : __( 'Untitled', 'taselo-popups' ), $this->list() );
+		return array_map( static fn( \WP_Post $p ): string => '' !== $p->post_title ? self::bare( $p->post_title ) : __( 'Untitled', 'taselo-popups' ), $this->list() );
 	}
 
 	public function default_id(): string {
@@ -161,6 +166,28 @@ final class Notice_Store extends Framework\Store {
 		return array_replace( (array) $this->plugin->get( 'defaults' ), $this->meta( $id, self::DRAFT ) ?? $this->meta( $id, self::LIVE ) ?? array() );
 	}
 
+	/** Whether it was published once at least. */
+	public function live( string $id ): bool {
+		return null !== $this->meta( $id, self::LIVE );
+	}
+
+	/** Whether it has changes the site does not show yet. */
+	public function waiting( string $id ): bool {
+		return null !== $this->meta( $id, self::DRAFT );
+	}
+
+	/** What was read of the notices in this request is forgotten: another request may have changed them. */
+	public function fresh( string $id = '' ): void {
+		$number = '' !== $id ? $this->number( $id ) : 0;
+		if ( $number ) {
+			clean_post_cache( $number );
+			wp_cache_delete( $number, 'post_meta' );
+		}
+		wp_cache_delete( self::INFO, 'options' );
+		wp_cache_delete( self::ORDER, 'options' );
+		$this->list = null;
+	}
+
 	public function rev( string $id ): int {
 		return (int) get_post_meta( $this->number( $id ), self::REV, true );
 	}
@@ -182,10 +209,27 @@ final class Notice_Store extends Framework\Store {
 		);
 	}
 
+	/**
+	 * A notice with a rule of an add-on that is not on keeps the options of that add-on, which nobody here can read: it goes
+	 * on waiting (Site::waits), and has its rule again when the add-on is back. Without them it would come up for everyone.
+	 * Whoever wants it without the rule says so in the panel: rule_of is then 'none'.
+	 */
+	private function carry( array $clean, array ...$from ): array {
+		if ( has_filter( 'taselo_popups_rules' ) || 'none' === ( $from[0]['rule_of'] ?? '' ) ) {
+			return $clean;
+		}
+		foreach ( $from as $was ) {
+			if ( ! empty( $was['rule_of'] ) ) {
+				return $clean + array_filter( $was, static fn( $value, $key ): bool => preg_match( '~^[a-z0-9_]{1,40}$~', (string) $key ) && ( is_scalar( $value ) || is_array( $value ) ), ARRAY_FILTER_USE_BOTH );
+			}
+		}
+		return $clean;
+	}
+
 	/** Keeps the changes as a draft. Returns the new number of the saving. */
 	public function write( string $id, array $data ): int {
 		$number = $this->number( $id );
-		$data   = $this->plugin->sanitize( $data );
+		$data   = $this->carry( $this->plugin->sanitize( $data ), $data, $this->meta( $id, self::DRAFT ) ?? $this->meta( $id, self::LIVE ) ?? array() );
 		$rev    = $this->rev( $id ) + 1;
 		// Back to what the site shows: nothing left to publish.
 		$live = $this->meta( $id, self::LIVE );
@@ -213,6 +257,29 @@ final class Notice_Store extends Framework\Store {
 		$this->note( $id, $this->draft( $id ), false );
 		/** A notice is on the site. */
 		do_action( 'taselo_popups_published', $id );
+		Cache::empty_all();
+	}
+
+	/** Switched on or off on the site at once: the other changes still to publish stay in the draft. */
+	public function turn( string $id, bool $on ): void {
+		$number = $this->number( $id );
+		$both   = array();
+		foreach ( array( self::LIVE, self::DRAFT ) as $key ) {
+			$data = $this->meta( $id, $key );
+			if ( null !== $data ) {
+				$data['active'] = $on;
+				$both[ $key ]   = wp_json_encode( $data );
+				$this->keep( $number, $key, $data );
+			}
+		}
+		if ( isset( $both[ self::DRAFT ] ) && $both[ self::DRAFT ] === ( $both[ self::LIVE ] ?? '' ) ) { // it was all there was to publish
+			delete_post_meta( $number, self::DRAFT );
+		}
+		update_post_meta( $number, self::REV, $this->rev( $id ) + 1 );
+		$this->touch( $number );
+		$this->note( $id, $this->draft( $id ), $this->waiting( $id ) );
+		/** A notice was switched on or off, without publishing it again. */
+		do_action( 'taselo_popups_turned', $id, $on );
 		Cache::empty_all();
 	}
 
@@ -268,6 +335,8 @@ final class Notice_Store extends Framework\Store {
 		}
 		$id = (string) get_post_field( 'post_name', $number );
 		$this->write( $id, $data );
+		/** A new notice, still a draft. */
+		do_action( 'taselo_popups_created', $id );
 		return $id;
 	}
 
@@ -289,13 +358,15 @@ final class Notice_Store extends Framework\Store {
 		if ( $this->number( $id ) ) {
 			wp_update_post( array( 'ID' => $this->number( $id ), 'post_status' => self::BURIED ) );
 			$this->list = null;
+			/** A notice went to the trash: the site does not show it any more. */
+			do_action( 'taselo_popups_trashed', $id );
 			Cache::empty_all();
 		}
 	}
 
 	/** @return array<int, array{id: string, name: string}> */
 	public function buried(): array {
-		return array_values( array_map( static fn( \WP_Post $p ): array => array( 'id' => $p->post_name, 'name' => $p->post_title ), $this->read( self::BURIED ) ) );
+		return array_values( array_map( static fn( \WP_Post $p ): array => array( 'id' => $p->post_name, 'name' => self::bare( $p->post_title ) ), $this->read( self::BURIED ) ) );
 	}
 
 	public function unbury( string $id ): bool {
@@ -306,7 +377,12 @@ final class Notice_Store extends Framework\Store {
 		wp_update_post( array( 'ID' => $post->ID, 'post_status' => 'publish' ) );
 		$this->list = null;
 		Cache::empty_all();
-		return isset( $this->list()[ $id ] );
+		if ( ! isset( $this->list()[ $id ] ) ) {
+			return false;
+		}
+		/** A notice is back from the trash, as it was. */
+		do_action( 'taselo_popups_restored', $id );
+		return true;
 	}
 
 	/** For good, and only from the trash. */

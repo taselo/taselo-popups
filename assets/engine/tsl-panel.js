@@ -506,31 +506,6 @@
 		function choices( name, list, on ) {
 			return list.map( ( [ value, label, more ] ) => h( 'label', { class: 'tsl-s-choice' }, h( 'input', { type: 'radio', name, value, checked: on === value } ), h( 'span', {}, h( 'b', { text: label } ), h( 'small', { text: more } ) ) ) );
 		}
-		/** The colours of the site, as they are now: they are of every Taselo plugin, so they are chosen once, in the Hub. */
-		function coloursLine( now, may ) {
-			const c = now || {};
-			const dots = [ c.main, c.ink, c.bg ].filter( Boolean );
-			const url = 'admin.php?page=taselo#tsl-colours';
-			return h( 'fieldset', { class: 'tsl-s-field tsl-s-set' },
-				h( 'legend', { class: 'tsl-s-label', text: t( 'Colours of your site' ) } ),
-				h( 'p', { class: 'tsl-s-help', text: t( 'The same for all your Taselo plugins.' ) } ),
-				h( 'div', { class: 'tsl-s-sitecolours' },
-					dots.length ? h( 'span', { class: 'tsl-s-sitecolours__dots', 'aria-hidden': 'true' }, dots.map( ( hex ) => {
-						const dot = h( 'i' );
-						dot.style.background = hex;
-						return dot;
-					} ) ) : null,
-					h( 'a', { class: 'tsl-s-btn', href: url, text: t( 'Choose them in the Hub' ), onclick: async ( e ) => {
-						if ( may && ! e.metaKey && ! e.ctrlKey ) {
-							e.preventDefault();
-							if ( await may() ) {
-								location.href = url;
-							}
-						}
-					} } )
-				)
-			);
-		}
 		/**
 		 * The Settings of a plugin (the gear of its list), in the same order everywhere: what is its own, who can use it, the
 		 * colours of the site, and what happens if it is deleted.
@@ -560,18 +535,17 @@
 				], o.now.leave ? '1' : '0' ),
 				warn
 			);
+			const colours = window.TaseloColours( o.now.colours || {}, t ); // of every Taselo plugin: chosen in any of them
 			const read = () => Object.assign( {
 				who: who.querySelector( 'input:checked' ).value,
 				leave: leave.querySelector( 'input:checked' ).value === '1',
-			}, o.read ? o.read() : {} );
+			}, colours.read() ? { colours: colours.read() } : {}, o.read ? o.read() : {} );
 			// What is chosen now, to know whether something was changed: o.state() for a plugin whose read() does more than read.
-			const state = () => JSON.stringify( [ who.querySelector( 'input:checked' ).value, leave.querySelector( 'input:checked' ).value, o.state ? o.state() : read() ] );
+			const state = () => JSON.stringify( [ who.querySelector( 'input:checked' ).value, leave.querySelector( 'input:checked' ).value, colours.read(), o.state ? o.state() : read() ] );
 			const before = state();
 			const unsaved = () => state() !== before;
-			let box = null;
-			const colours = coloursLine( o.now.colours, () => box.mayClose() );
-			const parts = [ ...( o.first || [] ), who, colours, leave ].filter( Boolean );
-			box = ask( t( 'Settings' ), o.group ? parts.map( o.group ) : parts, async () => {
+			const parts = [ ...( o.first || [] ), who, colours.node, leave ].filter( Boolean );
+			const box = ask( t( 'Settings' ), o.group ? parts.map( o.group ) : parts, async () => {
 				await o.save( read() );
 				toast( o.saved ? o.saved() : t( 'Saved' ) );
 			}, '', true, unsaved );
@@ -803,7 +777,7 @@
 		function nameOnce( title, nodes ) {
 			const first = nodes.find( Boolean );
 			const label = first && first.querySelector && first.querySelector( '.tsl-s-label' );
-			if ( label && label.textContent.trim() === title.trim() && ! first.querySelector( 'input[type="checkbox"]' ) ) {
+			if ( label && label.textContent.trim() === title.trim() && ( label.tagName === 'LEGEND' || ! first.querySelector( 'input[type="checkbox"]' ) ) ) {
 				label.classList.add( 'screen-reader-text' );
 			}
 			return nodes;
@@ -1047,7 +1021,7 @@
 			D, root, api, t, speak, speakSoon, clone, plain, wordsOf, hasWords,
 			h, SVG, icon, btn, iconBtn, store, uid: () => ++uid,
 			messages, work, toasts, toast, fail, failText, notSaved, job, later, earlier, leaveOnChange, changed,
-			finder, ask, pick, pickFirst, askText, askTicks, askSettings, switchField, coloursLine,
+			finder, ask, pick, pickFirst, askText, askTicks, askSettings, switchField,
 			closeActions, menuOf, menuToggle,
 			page, wideBtn, backBtn, themeBtn, expand, drawExpanded, height, railBtn, showRail, railAsLeft,
 			folded, keepFolds, fold, screens, openGroups, nameOnce, groupBox, askCard, askLine, askTell, guide, guides,

@@ -1,18 +1,18 @@
-=== Taselo Popups – Announcement Bar, Exit Intent & Email Signup ===
+=== Taselo Popups – Announcement Bar & Exit Intent Popup ===
 Contributors: taselo
-Tags: popup, announcement bar, notification bar, email signup, exit intent
+Tags: popup, announcement bar, notification bar, exit intent, promo bar
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Popups people don't mind: notices, bars and signs with the right shape for each screen, shown when you choose.
+Popups and announcement bars for sales, free delivery and closing days, with exit intent, countdown and email sign-up. Free, no limits.
 
 == Description ==
 
-Taselo Popups shows a message to the visitors of your site: a sale, free delivery, the days you are closed, a letter to sign up to. You write it, see it on your real home page, and publish it when it is ready.
+Taselo Popups shows a popup or an announcement bar to the visitors of your site: a sale, free delivery, the days you are closed, a newsletter to sign up to. You write it, see it on your real home page, and publish it when it is ready.
 
 No account to open, no limit on notices or visits, no "made with" line on your site. Start empty, or from one of twelve ready examples.
 
@@ -71,7 +71,8 @@ Colours, text size, corners, shadow and movement, with quick styles for each lay
 * Copy the popups made with some other plugins, as drafts. The originals are not touched.
 * A block, a shortcode and a page builder widget place a notice inside a page. A link to #the-name-of-the-notice opens it.
 * Works with the most used translation plugins and cache plugins.
-* On WordPress 6.9 and later, an AI assistant you have connected to your site can prepare a notice as a draft. It never sees the email addresses.
+* For developers: an API in JSON, to work with your notices from a program of yours. It uses the application passwords of WordPress, and only for who can manage notices.
+* On WordPress 6.9 and later, an AI assistant you have connected to your site can write a notice as a draft and, if you ask it to and your account can, publish it or move it to the trash. It never sees the email addresses.
 
 == External services ==
 
@@ -129,6 +130,18 @@ Our JavaScript and CSS files are minified one by one, under the same names, with
 10. Each layout has its own shapes: a cloud, an awning, a ticket, a leaf.
 
 == Changelog ==
+
+= 1.2.0 =
+* New, for developers: an API in JSON, with no limits. A program of yours can make popups and bars, change their words, look and rules, switch them on and off, and read their numbers and sign-ups. The guide, with examples in cURL, PHP, JavaScript and Python, is at https://taselo.com/docs/popups/api
+* Changed: the colours of your site are chosen in Settings, no longer in the Taselo Hub.
+* Fixed: a popup shown only in a category now shows in its subcategories too.
+* Fixed: popups now open in pages made with page builders, and no longer open inside their editors.
+* Fixed: an email address is kept exactly as it was written, and the visitor is told when a sign-up could not be saved.
+* Fixed: on sites behind a proxy, visitors no longer share one limit on sign-ups.
+* Fixed: after an import, links to the old site lead to the new one, and a note says what to choose again.
+* Fixed: the close button of the side panel, of the hint and of the popup from the foot, on phones.
+* Fixed: large words in a door sign are no longer cut in two on narrow phones.
+* Fixed: in the editor, a popup whose changes were discarded can be saved again at once.
 
 = 1.1.0 =
 * First release on WordPress.org.

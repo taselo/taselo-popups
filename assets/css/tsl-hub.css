@@ -1109,31 +1109,6 @@ html:has(.tsl-hub__box[open]) {
 }
 
 /* Our news by email (Hub::news): one line and its button, under the plugins. */
-.tsl-hub .tsl-hub__colours {
-	margin-top: 28px;
-	padding: 20px;
-	border: 1px solid var(--tsl-line);
-	border-radius: 14px;
-	background: var(--tsl-card);
-	scroll-margin-top: 60px;
-}
-.tsl-hub__colours .tsl-colours { display: grid; gap: 14px; margin: 0; padding: 0; border: 0; }
-.tsl-hub__colours .tsl-colours > legend { padding: 0; color: var(--tsl-ink); font-size: 16px; font-weight: 700; }
-.tsl-hub__colours .tsl-colours .tsl-s-help { margin: 0; color: var(--tsl-muted); font-size: 14px; }
-.tsl-hub__colours .tsl-colours > legend + .tsl-s-help { margin-top: 6px; }
-.tsl-hub__colours .tsl-colours { position: relative; align-content: start; min-height: 128px; padding-inline-end: 204px; }
-.tsl-hub__colours .tsl-colours__swatches { align-items: center; gap: 12px 22px; max-width: none; }
-.tsl-hub__colours .tsl-colours__art { position: absolute; inset: 0 0 auto auto; width: 180px; box-sizing: border-box; }
-[dir="rtl"] .tsl-hub__colours .tsl-colours__art { inset: 0 auto auto 0; }
-@media (max-width: 700px) {
-	.tsl-hub__colours .tsl-colours { padding-inline-end: 0; }
-	.tsl-hub__colours .tsl-colours__art { position: static; width: 100%; }
-}
-.tsl-hub__colours .tsl-colours__back { padding: 0; border: 0; background: none; color: var(--tsl-ink); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
-.tsl-hub__colours .tsl-colours__back:focus-visible { outline: 2px solid var(--tsl-blue); outline-offset: 2px; }
-.tsl-hub__save { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
-.tsl-admin .tsl-hub__btn--ink:not(:disabled) { border-color: var(--tsl-ink); background: var(--tsl-ink); color: var(--tsl-card); }
-.tsl-hub__save .tsl-hub__btn:disabled { opacity: 0.5; cursor: default; }
 .tsl-hub .tsl-hub__news {
 	display: flex;
 	flex-wrap: wrap;

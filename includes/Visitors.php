@@ -100,8 +100,9 @@ final class Visitors {
 		if ( '' !== trim( (string) $request->get_param( 'website' ) ) ) {
 			return new WP_REST_Response( array( 'ok' => true ), 200 ); // filled by a machine: thanked, not kept
 		}
-		$email = sanitize_email( (string) $request->get_param( 'email' ) );
-		if ( ! is_email( $email ) ) {
+		$given = trim( (string) $request->get_param( 'email' ) );
+		$email = sanitize_email( $given );
+		if ( $email !== $given || ! is_email( $email ) ) { // WordPress takes away what it does not like: it would be the address of someone else
 			return new WP_REST_Response( array( 'code' => 'taselo_email', 'message' => __( 'This email address does not look right.', 'taselo-popups' ) ), 400 );
 		}
 		if ( ! $request->get_param( 'agree' ) ) {
@@ -123,6 +124,9 @@ final class Visitors {
 		/** What an add-on writes beside the address, by a name of its own: seen in Sign-ups, in the CSV file and in the privacy tools. */
 		$notes   = (array) apply_filters( 'taselo_popups_signup_notes', People::notes( People::find( $email ) ), $notice, $request );
 		$new     = People::add( $email, sanitize_text_field( mb_substr( (string) $request->get_param( 'name' ), 0, 80 ) ), (string) $notice['id'], $consent, wp_validate_redirect( $page, '' ), $notes );
+		if ( null === $new ) {
+			return new WP_REST_Response( array( 'code' => 'taselo_kept', 'message' => __( 'It did not work. Try again.', 'taselo-popups' ) ), 500 );
+		}
 		if ( $new ) {
 			Mail::tell( $email, sanitize_text_field( mb_substr( (string) $request->get_param( 'name' ), 0, 80 ) ), wp_validate_redirect( $page, '' ), $notice );
 		}
@@ -140,17 +144,39 @@ final class Visitors {
 
 	/**
 	 * No more than 30 sign-ups in 10 minutes from the same address on the internet: a whole office, or the visitors of a
-	 * phone company, can share one. The address is kept only as a short hash, for those 10 minutes.
+	 * phone company, can share one.
 	 */
 	private static function slow_enough(): bool {
-		$ip   = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-		$key  = 'taselo_popups_join_' . substr( wp_hash( $ip ), 0, 16 ) . '_' . (int) floor( time() / ( 10 * MINUTE_IN_SECONDS ) ); // each 10 minutes count from zero
-		$many = (int) get_transient( $key );
 		/** How many sign-ups one address on the internet can send in 10 minutes. */
-		if ( $many >= (int) apply_filters( 'taselo_popups_signup_limit', 30 ) ) {
-			return false;
+		return self::few( 'join', (int) apply_filters( 'taselo_popups_signup_limit', 30 ) );
+	}
+
+	/**
+	 * One more of something from here; false when there have been too many in 10 minutes. Behind a network such as
+	 * Cloudflare every visitor can come from its address: who they say they are counts too, and since anyone can write
+	 * that, all of them together have ten times as many. The addresses are kept only as short hashes, for those 10 minutes.
+	 */
+	public static function few( string $what, int $most ): bool {
+		$ip   = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		$said = '';
+		foreach ( array( 'HTTP_CF_CONNECTING_IP', 'HTTP_X_REAL_IP', 'HTTP_X_FORWARDED_FOR' ) as $name ) {
+			$said = '' === $said && isset( $_SERVER[ $name ] ) ? trim( explode( ',', sanitize_text_field( wp_unslash( $_SERVER[ $name ] ) ) )[0] ) : $said;
 		}
-		set_transient( $key, $many + 1, 10 * MINUTE_IN_SECONDS );
+		$limits = array( wp_hash( $ip . '|' . $said . $what ) => $most );
+		if ( '' !== $said && $said !== $ip ) {
+			$limits[ wp_hash( $ip . $what ) ] = 10 * $most;
+		}
+		$count = array();
+		foreach ( $limits as $who => $limit ) {
+			$key           = 'taselo_popups_' . sanitize_key( $what ) . '_' . substr( $who, 0, 16 ) . '_' . (int) floor( time() / ( 10 * MINUTE_IN_SECONDS ) ); // each 10 minutes count from zero
+			$count[ $key ] = (int) get_transient( $key );
+			if ( $count[ $key ] >= $limit ) {
+				return false;
+			}
+		}
+		foreach ( $count as $key => $many ) {
+			set_transient( $key, $many + 1, 10 * MINUTE_IN_SECONDS );
+		}
 		return true;
 	}
 

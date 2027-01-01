@@ -3,6 +3,7 @@
 .tsl-here { left: 0; right: 0; bottom: 0; display: flex; justify-content: center; }
 .tsl-here .tsl-ntc__box { gap: 0; width: min(var(--ntc-width, 500px), 100%); max-height: min(var(--ntc-high, 88vh), 88vh); overflow: hidden auto; overscroll-behavior: contain; border-radius: var(--ntc-radius) var(--ntc-radius) 0 0; --ntc-shadow: 0 -18px 50px -14px rgba(0, 0, 0, 0.4); transform: translateY(105%); transition: transform 0.6s var(--ntc-ease); touch-action: pan-x; }
 .tsl-here.is-in .tsl-ntc__box { transform: translateY(var(--pull, 0px)); }
+.tsl-here.is-tall .tsl-ntc__box { touch-action: pan-y; } /* taller than the screen: the finger scrolls it */
 .tsl-here.is-pulled .tsl-ntc__box { transition: none; }
 .tsl-here .tsl-ntc__box::before { content: ""; position: absolute; z-index: 2; top: 11px; left: 50%; width: 48px; height: 5px; margin-left: -24px; border-radius: 3px; background: color-mix(in srgb, currentColor 35%, transparent); }
 .tsl-here:not([data-pic="none"]) .tsl-ntc__box::before { background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12); }

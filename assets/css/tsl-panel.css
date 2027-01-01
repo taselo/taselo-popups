@@ -2218,20 +2218,6 @@ body.tsl-theme-dark .tsl-editor {
 .tsl-editor .tsl-s-warn {
 	color: var(--tsl-danger);
 }
-/* The colours of the site in the Settings: how they are now, and the way to the Hub, where they are chosen */
-.tsl-s-sitecolours {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 14px;
-}
-.tsl-s-sitecolours__dots { display: flex; gap: 6px; }
-.tsl-s-sitecolours__dots i {
-	width: 26px;
-	height: 26px;
-	border-radius: 7px;
-	box-shadow: inset 0 0 0 1px rgb(127 127 127 / 45%);
-}
 /* A question: the same window, with the words of the answer on its buttons */
 .tsl-editor .tsl-s-ask--sure .tsl-s-ask__in p {
 	color: var(--tsl-muted);

@@ -2,7 +2,7 @@
    and keeps it there as the page scrolls; while the part is off the screen, the bubble waits out of sight. Where
    the page does not have the part, it stands in the corner, without the tip. */
 .tsl-here { left: var(--hint-x, auto); top: var(--hint-y, auto); width: min(var(--ntc-width, 300px), calc(100% - 24px)); }
-.tsl-here.is-loose { left: auto; top: auto; inset-inline-end: 18px; bottom: max(18px, env(safe-area-inset-bottom)); }
+.tsl-here.is-loose { left: auto; top: auto; inset-inline-end: 18px; bottom: calc(max(18px, env(safe-area-inset-bottom)) + var(--tsl-ntc-bottom, 0px)); }
 .tsl-here .tsl-ntc__box { gap: 8px; padding: 22px 24px 18px; border-radius: min(var(--ntc-radius), 18px); opacity: 0; transform: translateY(8px) scale(0.94); transform-origin: var(--hint-tip, 50%) 0; --ntc-shadow: none; filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.22)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.18)); transition: transform 0.5s var(--ntc-ease), opacity 0.3s ease; }
 .tsl-here[data-above] .tsl-ntc__box { transform: translateY(-8px) scale(0.94); transform-origin: var(--hint-tip, 50%) 100%; }
 .tsl-here.is-in .tsl-ntc__box { opacity: 1; transform: none; }

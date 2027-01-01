@@ -8,7 +8,7 @@ body.admin-bar .tsl-here { top: calc(var(--tsl-wpbar, var(--wp-admin--admin-bar-
 .tsl-here .tsl-ntc__box::before { content: ""; position: absolute; left: 0; bottom: calc(100% - 34px); width: 100%; aspect-ratio: 380 / 130; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 380 130'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M44 124 190 12 336 124' stroke='%235b4630' stroke-width='5'/%3E%3Cpath d='M44 124 190 12 336 124' stroke='%23c9a878' stroke-width='3' stroke-dasharray='5 4'/%3E%3C/g%3E%3Ccircle cx='190' cy='12' r='8' fill='%23333'/%3E%3Ccircle cx='187.5' cy='9.5' r='3' fill='%23999'/%3E%3Cg fill='%23191512'%3E%3Ccircle cx='44' cy='124' r='6'/%3E%3Ccircle cx='336' cy='124' r='6'/%3E%3C/g%3E%3C/svg%3E") bottom / 100% auto no-repeat; }
 .tsl-here .tsl-ntc__words { gap: 16px; align-items: center; container-type: inline-size; }
 .tsl-here .tsl-ntc__words > * { max-width: 100%; }
-.tsl-here .tsl-ntc__title { font-size: min(calc(7em * var(--ntc-fit, 1) * var(--ntc-fit, 1)), 100cqi / (0.6 * var(--ntc-word, 6))); line-height: 0.92; letter-spacing: -0.04em; }
+.tsl-here .tsl-ntc__title { font-size: min(calc(7em * var(--ntc-fit, 1) * var(--ntc-fit, 1)), 100cqi / (0.66 * var(--ntc-word, 6))); line-height: 0.92; letter-spacing: -0.04em; }
 .tsl-here .tsl-ntc__text { font-size: 1.08em; }
 .tsl-here .tsl-ntc__pic, .tsl-here .tsl-ntc__video { margin-top: 14px; }
 .tsl-here .tsl-ntc__pic img { max-height: 22vh; }
@@ -16,6 +16,11 @@ body.admin-bar .tsl-here { top: calc(var(--tsl-wpbar, var(--wp-admin--admin-bar-
 .tsl-here .tsl-ntc__clock, .tsl-here .tsl-ntc__code, .tsl-here .tsl-ntc__go { justify-content: center; }
 /* The close button hangs under the sign, where the thumb finds it, and leaves the enamel clean. */
 .tsl-here .tsl-ntc__x { top: auto; bottom: -58px; inset-inline-end: auto; left: 50%; width: 44px; height: 44px; margin-left: -22px; --x: #fff; --x-ink: #0a0a0a; opacity: 1; box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(0, 0, 0, 0.06); }
+/* No room under it (a phone on its side, a long text): no cord, the button inside, and the words scroll. */
+.tsl-here.is-low .tsl-ntc__box { max-height: calc(100vh - 24px - var(--ntc-under, 0px) - var(--tsl-wpbar, var(--wp-admin--admin-bar--height, 0px))); max-height: calc(100dvh - 24px - var(--ntc-under, 0px) - var(--tsl-wpbar, var(--wp-admin--admin-bar--height, 0px))); margin-top: 12px; padding-top: 34px; overflow: hidden auto; overscroll-behavior: contain; }
+.tsl-here.is-low .tsl-ntc__box::before { display: none; }
+.tsl-here.is-low .tsl-ntc__title { font-size: min(3.4em, 100cqi / (0.66 * var(--ntc-word, 6))); }
+.tsl-here.is-low .tsl-ntc__x { position: sticky; top: 0; bottom: auto; left: auto; flex: none; order: -1; align-self: flex-end; z-index: 3; margin: -18px -14px -30px 0; }
 @media (max-width: 600px) { .tsl-here .tsl-ntc__box { padding-inline: 24px; } .tsl-here .tsl-ntc__text { font-size: 1em; } }
 @keyframes tsl-ntc-swing { 0% { transform: rotate(16deg); } 28% { transform: rotate(-9deg); } 52% { transform: rotate(5deg); } 74% { transform: rotate(-2deg); } 100% { transform: rotate(0); } }
 .tsl-here .tsl-ntc__join { display: none; } /* a sign is read, not filled in */

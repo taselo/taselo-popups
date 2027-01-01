@@ -755,7 +755,7 @@ body[class*="tsl-theme-"] :is(#wpbody-content, .tsl-admin) > :is(.notice, .updat
 	color: var(--tsl-ct);
 }
 
-/* The colours of the site, in Taselo Hub (tsl-admin.js: TaseloColours) */
+/* The colours of the site, in the Settings of every plugin (tsl-admin.js: TaseloColours) */
 .tsl-colours__row {
 	display: flex;
 	flex-wrap: wrap;

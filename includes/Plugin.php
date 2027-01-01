@@ -43,6 +43,7 @@ final class Plugin extends Framework\Plugin {
 			'file'           => TASELO_POPUPS_FILE,
 			'color'          => '#F59E0B',
 			'color_text'     => '#B45309',
+			'review'         => 'https://wordpress.org/support/plugin/taselo-popups/reviews/#new-post', // On WordPress.org since 29 Dec 2026.
 			'schema'         => 'taselo/popups@1',
 			'collections'    => fn() => array(
 				'singular' => __( 'notice', 'taselo-popups' ),
@@ -326,7 +327,12 @@ final class Plugin extends Framework\Plugin {
 			$kind = is_array( $place ) && in_array( $place['kind'] ?? '', array( 'post', 'term' ), true ) ? $place['kind'] : '';
 			$id   = is_array( $place ) ? absint( $place['id'] ?? 0 ) : 0;
 			if ( '' !== $kind && $id ) {
-				$places[ $kind . $id ] = array( 'kind' => $kind, 'id' => $id, 'label' => mb_substr( sanitize_text_field( (string) ( $place['label'] ?? '' ) ), 0, 120 ) );
+				$label = sanitize_text_field( (string) ( $place['label'] ?? '' ) );
+				if ( '' === $label ) { // brought from another site or another plugin: its name here
+					$term  = 'term' === $kind ? get_term( $id ) : null;
+					$label = sanitize_text_field( wp_specialchars_decode( $term instanceof \WP_Term ? $term->name : ( 'post' === $kind ? (string) get_post_field( 'post_title', $id ) : '' ), ENT_QUOTES ) );
+				}
+				$places[ $kind . $id ] = array( 'kind' => $kind, 'id' => $id, 'label' => mb_substr( '' !== $label ? $label : '#' . $id, 0, 120 ) );
 			}
 		}
 		$out['places'] = array_values( $places );
@@ -424,6 +430,10 @@ final class Plugin extends Framework\Plugin {
 		( new Visitors( $this ) )->register();
 		People::register();
 		Logo::register();
+		add_filter( 'taselo_popups_allowed_html', static function ( array $tags ): array { // a sign-up form in a page says what is missing in its own words, as in a notice
+			$tags['form']['novalidate'] = true;
+			return $tags;
+		} );
 		add_action( 'elementor/widgets/register', fn( $widgets ) => $widgets->register( new Elementor_Widget() ) );
 		add_action(
 			'elementor/elements/categories_registered',
@@ -435,6 +445,7 @@ final class Plugin extends Framework\Plugin {
 		( new Import( $this ) )->register();
 		( new Transfer( $this ) )->register();
 		( new Abilities( $this ) )->register();
+		( new Api( $this ) )->register();
 		// A notice needs nothing of the shared files of Taselo: not the engine of the blocks, nor their base styles.
 		// The block and the shortcode still load the base themselves.
 		add_action(

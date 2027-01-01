@@ -86,9 +86,9 @@ final class People {
 	 * Kept.
 	 *
 	 * @param array<string, string>|null $notes What an add-on writes beside it; null leaves what is there.
-	 * @return bool True when the address is new here.
+	 * @return bool|null True when the address is new here, null when WordPress could not keep it.
 	 */
-	public static function add( string $email, string $name, string $notice, string $consent, string $page, ?array $notes = null ): bool {
+	public static function add( string $email, string $name, string $notice, string $consent, string $page, ?array $notes = null ): ?bool {
 		$email = strtolower( trim( $email ) );
 		$was   = self::find( $email );
 		$entry = array(
@@ -112,10 +112,9 @@ final class People {
 			if ( '' === $name ) {
 				unset( $entry['meta_input']['_taselo_name'] ); // a name given before stays
 			}
-			wp_update_post( wp_slash( $entry ) );
-			return false;
+			return wp_update_post( wp_slash( $entry ) ) ? false : null;
 		}
-		return (bool) wp_insert_post( wp_slash( $entry ) );
+		return wp_insert_post( wp_slash( $entry ) ) ? true : null;
 	}
 
 	/** @return array<int, array{id: int, email: string, name: string, notice: string, page: string, consent: string, date: string, note: string}> */
@@ -144,7 +143,7 @@ final class People {
 		return array_map(
 			static fn( \WP_Post $p ): array => array(
 				'id'      => (int) $p->ID,
-				'email'   => $p->post_title,
+				'email'   => Notice_Store::bare( $p->post_title ),
 				'name'    => (string) get_post_meta( $p->ID, '_taselo_name', true ),
 				'notice'  => (string) ( $names[ (string) get_post_meta( $p->ID, '_taselo_notice', true ) ] ?? get_post_meta( $p->ID, '_taselo_notice', true ) ),
 				'page'    => (string) get_post_meta( $p->ID, '_taselo_page', true ),
@@ -153,6 +152,49 @@ final class People {
 				'note'    => implode( ', ', self::notes( (int) $p->ID ) ),
 			),
 			$found
+		);
+	}
+
+	/**
+	 * One page of the sign-ups for a program (Api), the newest first.
+	 *
+	 * @param string $since A day and time of the site, Y-m-d H:i:s: only those from then on.
+	 * @return array{people: array<int, array<string, mixed>>, total: int}
+	 */
+	public static function page( string $search, string $notice, string $since, int $page, int $most ): array {
+		$asks = array(
+			'post_type'      => self::TYPE,
+			'post_status'    => 'private',
+			'posts_per_page' => $most,
+			'paged'          => $page,
+			'orderby'        => array( 'date' => 'DESC', 'ID' => 'DESC' ),
+		);
+		if ( '' !== $notice ) {
+			$asks['meta_query'] = array( array( 'key' => '_taselo_notice', 'value' => $notice ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- only when an administrator's program asks for one notice.
+		}
+		if ( '' !== $since ) {
+			$asks['date_query'] = array( array( 'after' => $since, 'inclusive' => true ) );
+		}
+		if ( '' !== $search ) {
+			$asks['post__in'] = array_column( self::all( $search ), 'id' ) ?: array( 0 );
+		}
+		$found = new \WP_Query( $asks );
+		return array( 'people' => array_map( array( self::class, 'one' ), $found->posts ), 'total' => (int) $found->found_posts );
+	}
+
+	/** A sign-up in plain data. @return array<string, mixed> */
+	public static function one( \WP_Post $p ): array {
+		$notice = (string) get_post_meta( $p->ID, '_taselo_notice', true );
+		return array(
+			'id'         => (int) $p->ID,
+			'email'      => Notice_Store::bare( $p->post_title ),
+			'name'       => (string) get_post_meta( $p->ID, '_taselo_name', true ),
+			'popup'      => $notice,
+			'popup_name' => (string) ( Plugin::instance()->store()->collections()[ $notice ] ?? '' ),
+			'page'       => (string) get_post_meta( $p->ID, '_taselo_page', true ),
+			'agreed_to'  => (string) get_post_meta( $p->ID, '_taselo_consent', true ),
+			'notes'      => (object) self::notes( (int) $p->ID ),
+			'time'       => (string) get_gmt_from_date( $p->post_date, 'c' ), // who signs up again has the day of the last time
 		);
 	}
 
@@ -230,7 +272,7 @@ final class People {
 							'group_label' => __( 'Sign-ups', 'taselo-popups' ),
 							'item_id'     => 'signup-' . $id,
 							'data'        => array(
-								array( 'name' => __( 'Email address', 'taselo-popups' ), 'value' => $p ? $p->post_title : '' ),
+								array( 'name' => __( 'Email address', 'taselo-popups' ), 'value' => $p ? Notice_Store::bare( $p->post_title ) : '' ),
 								array( 'name' => __( 'Name', 'taselo-popups' ), 'value' => (string) get_post_meta( $id, '_taselo_name', true ) ),
 								array( 'name' => __( 'Date', 'taselo-popups' ), 'value' => $p ? $p->post_date : '' ),
 								array( 'name' => __( 'Agreed to', 'taselo-popups' ), 'value' => (string) get_post_meta( $id, '_taselo_consent', true ) ),

@@ -60,7 +60,7 @@ final class Transfer {
 			}
 			$points = array();
 			foreach ( self::points() as $key ) {
-				$points[ $key ] = empty( $data[ $key ] ) ? null : self::place_out( array( 'id' => (int) $data[ $key ] ) );
+				$points[ $key ] = empty( $data[ $key ] ) ? null : self::place_out( array( 'id' => (int) $data[ $key ], 'kind' => in_array( $key, self::terms(), true ) ? 'term' : 'post' ) );
 			}
 			$stays = array_flip( array_merge( array( 'places' ), self::points(), (array) apply_filters( 'taselo_popups_stays', array() ) ) );
 			$out[] = array( 'name' => $names[ $id ], 'data' => array_diff_key( $data, $stays ), 'places' => array_values( array_filter( $places ) ) ) + array_filter( array( 'points' => array_filter( $points ) ) );
@@ -82,7 +82,12 @@ final class Transfer {
 
 	/** The options of an add-on that hold the number of a post, such as a product: another site has another number. @return string[] */
 	private static function points(): array {
-		return array_filter( (array) apply_filters( 'taselo_popups_points', array() ), 'is_string' );
+		return array_merge( array_filter( (array) apply_filters( 'taselo_popups_points', array() ), 'is_string' ), self::terms() );
+	}
+
+	/** And those that hold the number of a category. @return string[] */
+	private static function terms(): array {
+		return array_filter( (array) apply_filters( 'taselo_popups_term_points', array() ), 'is_string' );
 	}
 
 	/** A page or a category by what it has in common with its twin on another site: its kind and its address. */
@@ -129,6 +134,22 @@ final class Transfer {
 				$left[] = sprintf( __( 'Page not found here: %s', 'taselo-popups' ), sanitize_text_field( (string) ( $place['title'] ?? '' ) ) );
 			}
 		}
+		// Links to the other site go to this one; a form, or a part of a page, may not be here.
+		$from = untrailingslashit( esc_url_raw( (string) $request->get_param( 'site' ) ) );
+		$here = untrailingslashit( home_url() );
+		if ( '' !== $from && $from !== $here ) {
+			foreach ( $data as $key => $value ) {
+				if ( is_string( $value ) && preg_match( '~^(link|text|button_link)~', (string) $key ) ) {
+					$data[ $key ] = (string) preg_replace( '~' . preg_quote( $from, '~' ) . '(?=[/?#"\'\s]|$)~i', $here, $value );
+				}
+			}
+			if ( '' !== trim( (string) ( $data['form'] ?? '' ) ) ) {
+				$left[] = __( 'Its form is of the other site: choose one of this site.', 'taselo-popups' );
+			}
+			if ( '' !== trim( (string) ( $data['target'] ?? '' ) ) || '' !== trim( (string) ( $data['hint_at'] ?? '' ) ) ) {
+				$left[] = __( 'The part of the page it uses may not be here: choose it again.', 'taselo-popups' );
+			}
+		}
 		$data = array_diff_key( $data, array_flip( self::points() ) );
 		foreach ( self::points() as $key ) {
 			$point = $one['points'][ $key ] ?? null;
@@ -136,8 +157,11 @@ final class Transfer {
 			if ( $here ) {
 				$data[ $key ] = (string) $here['id'];
 			} elseif ( is_array( $point ) ) {
-				/* translators: %s: the name of a product. */
-				$left[] = sprintf( __( 'Product not found here: %s', 'taselo-popups' ), sanitize_text_field( (string) ( $point['title'] ?? '' ) ) );
+				$left[] = sprintf(
+					/* translators: %s: the name of a product. */
+					in_array( $key, self::terms(), true ) ? /* translators: %s: the name of a category. */ __( 'Category not found here: %s', 'taselo-popups' ) : __( 'Product not found here: %s', 'taselo-popups' ),
+					sanitize_text_field( (string) ( $point['title'] ?? '' ) )
+				);
 			}
 		}
 		return new WP_REST_Response( $this->plugin->arrive( (string) ( $one['name'] ?? '' ), $data, $left ) );

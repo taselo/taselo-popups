@@ -263,6 +263,7 @@ final class Editor {
 	public function notices(): array {
 		$uses = Uses::map();
 		$out  = array();
+		update_meta_cache( 'post', array_filter( array_map( array( $this->plugin->store(), 'entry' ), array_map( 'strval', array_keys( $this->plugin->store()->collections() ) ) ) ) ); // the numbers of all, in one question
 		foreach ( $this->plugin->store()->collections() as $id => $name ) {
 			$info  = $this->plugin->store()->info( (string) $id );
 			// A layout that is not here any more (an add-on switched off) shows as a popup, on the site and in the list.
@@ -361,6 +362,7 @@ final class Editor {
 			'rev'        => '' !== $collection ? $store->rev( $collection ) : 0,
 			'draft'      => (bool) ( $info['draft'] ?? false ),
 			'live'       => (bool) ( $info['live'] ?? false ),
+			'waits'      => '' !== $collection && Site::waits( $store->draft( $collection ) ), // for an add-on that is not on
 			'notices'    => $this->notices(),
 			'trash'      => $store->buried(),
 			'options'    => $this->options(),
@@ -370,7 +372,7 @@ final class Editor {
 			'kinds'      => Layouts::kinds(),
 			'styleKeys'  => Plugin::style_keys(),
 			'styles'     => $this->my_styles(),
-			'yours'      => self::yours(), // the colours of the site, chosen in the Hub, as a quick style
+			'yours'      => self::yours(), // the colours of the site, chosen in the Settings, as a quick style
 			'user'       => get_current_user_id(),
 			'settings'   => current_user_can( 'manage_options' ) ? Settings::now( $this->plugin ) : null,
 			'import'     => $home ? array_map( static fn( array $s ): array => array( 'key' => $s['key'], 'label' => $s['label'], 'new' => count( array_filter( $s['popups'], static fn( array $p ): bool => ! $p['done'] && '' === $p['note'] ) ) ), ( new Import( $this->plugin ) )->lists() ) : array(), // popups of other plugins
@@ -378,6 +380,7 @@ final class Editor {
 			'numbers'    => '' !== $collection ? Visitors::numbers( $collection ) : null,
 			'shortcode'  => '[taselo_popups collection="' . $collection . '"]',
 			'anchor'     => '#' . $collection,
+			'placeKinds' => $home ? array() : array_map( static fn( $type ): string => (string) $type->labels->singular_name, get_post_types( array( 'public' => true ), 'objects' ) + get_taxonomies( array( 'public' => true ), 'objects' ) ), // what is found in Where
 			'frame'      => add_query_arg( array( self::PAGE => wp_create_nonce( self::PAGE ), 'taselo_notice' => $collection ), home_url( '/' ) ),
 			'forms'      => $home ? array() : Forms::all(), // made with form plugins, to put one in the notice
 			'path'       => '/taselo/v1/popups',
@@ -448,7 +451,7 @@ final class Editor {
 		return array(
 			'key'    => 'yours',
 			'label'  => __( 'Your colours', 'taselo-popups' ),
-			'title'  => __( 'The colours of your site, chosen in the Hub', 'taselo-popups' ),
+			'title'  => __( 'The colours of your site, chosen in the Settings', 'taselo-popups' ),
 			'values' => (object) $values,
 		);
 	}

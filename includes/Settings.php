@@ -127,7 +127,7 @@ final class Settings {
 			wp_delete_post( (int) $id, true );
 		}
 		People::erase_all(); // the email addresses given in the notices
-		foreach ( array( 'info', 'order', 'styles', 'leave', 'who', 'brought', 'words_told', 'pro_connect', 'pro_trouble', 'pro_trials', 'pro_table', 'pro_votes' ) as $name ) {
+		foreach ( array( 'info', 'order', 'styles', 'leave', 'who', 'brought', 'words_told', 'api_lock', 'pro_connect', 'pro_trouble', 'pro_trials', 'pro_table', 'pro_votes', 'webhooks' ) as $name ) {
 			delete_option( 'taselo_popups_' . $name );
 		}
 		delete_transient( 'taselo_popups_uses' ); // the pro_ ones: an add-on taken away before this plugin leaves nothing behind, least of all a key
@@ -136,6 +136,7 @@ final class Settings {
 		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}taselo_popups_votes" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the votes of the add-on.
 		wp_unschedule_hook( 'taselo_popups_pro_send' );
 		wp_unschedule_hook( 'taselo_popups_pro_back' );
+		wp_unschedule_hook( 'taselo_popups_webhook_send' );
 		/** For what an add-on keeps. */
 		do_action( 'taselo_popups_cleaned' );
 	}

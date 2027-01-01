@@ -12,7 +12,7 @@
  *   options.networks = services in the share menu, when the device has no share menu of its own:
  *     whatsapp, facebook, x, pinterest, linkedin, telegram, email. [] = the button copies the link.
  *   item = {
- *     type: 'image' | 'video', src, ratio?, caption?, alt?, poster?, button? { text, url, new },
+ *     type: 'image' | 'video', src, ratio?, title?, caption?, alt?, poster?, button? { text, url, new },
  *     srcset?, width?, height?   the right file for each screen, at its real proportions
  *     thumb?                     small picture for the strip at the bottom
  *     info?                      a line about how the photo was taken
@@ -22,7 +22,7 @@
  *   }
  *
  * Native <dialog> (focus trap and Escape for free). Arrows, keyboard, swipe, zoom by
- * button, double click or pinch, slideshow with pause, thumbnails, link to each photo.
+ * button, click or pinch, slideshow with pause, thumbnails, link to each photo.
  * Videos: YouTube and Vimeo in privacy mode (youtube-nocookie, Vimeo dnt), Dailymotion and TikTok, files with the
  * browser's own player.
  *
@@ -44,6 +44,10 @@
 	}
 
 	const MAX_ZOOM = 4;
+	// The step back made by a lightbox that closes: another one, just opened, waits for it before it makes a step of its
+	// own (Firefox would drop it), and does not take it for the visitor's.
+	let leaving = false;
+	let ours = null;
 	const DEFAULTS = { thumbs: true, zoom: true, full: false, slideshow: true, share: true, download: false, protect: false, captions: true, info: false, ambient: true, seconds: 4, open: 'grow', change: 'fade', networks: [] };
 
 	/** Seconds from "90", "90s", "1m30s" or "1h2m3s" (a start time in a link): 0 when there is none. */
@@ -111,6 +115,8 @@
 	};
 	let menus = 0;
 
+	/* The words of an item on one line: its title and its caption. */
+	const named = ( it ) => [ it.title, it.caption ].filter( Boolean ).join( '. ' );
 	function el( tag, className, props ) {
 		const node = document.createElement( tag );
 		node.className = className || '';
@@ -225,6 +231,7 @@
 		adds.forEach( ( x ) => x.start && x.start( v ) );
 		dialog.append( ...( o.ambient ? [ ambient ] : [] ), bar, stage, ...( many ? [ prevBtn, nextBtn ] : [] ), caption, ...( many && o.thumbs ? [ strip ] : [] ), toast, status );
 		dialog.classList.toggle( 'is-single', ! many );
+		dialog.classList.toggle( 'has-zoom', !! o.zoom );
 		if ( /^tsl-fx-\d+$/.test( o.filter || '' ) ) {
 			dialog.classList.add( 'has-filter' );
 			dialog.style.setProperty( '--fx', 'url(#' + o.filter + ')' );
@@ -246,7 +253,7 @@
 		const addThumbs = ( from ) => items.slice( from ).forEach( ( it, k ) => {
 			const i = from + k;
 			const b = el( 'button', 'tsl-lightbox__thumb', { type: 'button' } );
-			b.setAttribute( 'aria-label', it.caption || it.alt || t( 'Go to photo %d', i + 1 ) );
+			b.setAttribute( 'aria-label', named( it ) || it.alt || t( 'Go to photo %d', i + 1 ) );
 			const src = it.thumb || it.poster || ( it.type === 'image' ? it.src : '' );
 			if ( src ) {
 				b.append( el( 'img', '', { alt: '', loading: 'lazy', decoding: 'async', src } ) );
@@ -271,12 +278,14 @@
 			}
 		};
 		const total = () => Math.max( items.length, o.total || 0 );
-		let loading = false;
-		async function more() {
-			if ( loading || ! o.more || items.length >= total() ) {
-				return;
+		let loading = null;
+		function more() {
+			if ( ! loading && o.more && items.length < total() ) {
+				loading = bring().finally( () => ( loading = null ) );
 			}
-			loading = true;
+			return loading || Promise.resolve();
+		}
+		async function bring() {
 			try {
 				const next = await o.more();
 				const from = items.length;
@@ -290,7 +299,6 @@
 			} catch ( e ) {
 				o.total = items.length;
 			}
-			loading = false;
 		}
 
 		/* Size: the largest that fits, never beyond the photo's own pixels ---------- */
@@ -351,8 +359,10 @@
 				stage.scrollTop += now.top + ry * now.height - py;
 			}
 		}
+		let out = null; // where the last click made the photo small again
 		const toggleZoom = ( x, y ) => {
 			stop();
+			out = scale > 1 && x !== undefined ? { x, y, t: performance.now(), used: false } : null;
 			setScale( scale > 1 ? 1 : 2.2, x, y );
 		};
 
@@ -483,6 +493,12 @@
 			// Before the first there is nothing while the last photos are not here yet: no going round to the middle.
 			if ( i < 0 && items.length < total() ) {
 				i = 0;
+			}
+			// After the last one here, when more are on their way: it waits for them, and does not go back to the first.
+			if ( i >= items.length && o.more && items.length < total() ) {
+				const at = index;
+				more().then( () => dialog.isConnected && index === at && show( i ) );
+				return;
 			}
 			// The photo already there (Previous on the only one seen, Home on the first, its own thumbnail): it stays, without a blink.
 			if ( ( i + items.length ) % items.length === index && stage.firstChild ) {
@@ -626,7 +642,11 @@
 			zoomBtn.classList.toggle( 'is-off', it.type !== 'image' || !! held );
 			const back = it.thumb || it.poster || ( it.type === 'image' ? it.src : '' );
 			ambient.style.backgroundImage = back ? 'url(' + JSON.stringify( String( back ) ) + ')' : '';
-			caption.textContent = o.captions && ! ( held && held.captioned ) ? it.caption || '' : '';
+			const says = o.captions && ! ( held && held.captioned );
+			caption.textContent = says ? it.caption || '' : '';
+			if ( says && it.title ) {
+				caption.prepend( el( 'strong', 'tsl-lightbox__title', { textContent: it.title } ) );
+			}
 			if ( o.info && it.info ) {
 				caption.append( el( 'span', 'tsl-lightbox__info', { textContent: it.info } ) );
 			}
@@ -639,7 +659,7 @@
 				caption.append( go );
 			}
 			count.textContent = many ? t( '%1$d of %2$d', index + 1, total() ) : '';
-			status.textContent = [ count.textContent, it.caption || it.alt ].filter( Boolean ).join( '. ' );
+			status.textContent = [ count.textContent, named( it ) || it.alt ].filter( Boolean ).join( '. ' );
 			toast.hidden = true;
 			if ( many ) {
 				[ ...strip.children ].forEach( ( b, k ) => ( k === index ? b.setAttribute( 'aria-current', 'true' ) : b.removeAttribute( 'aria-current' ) ) );
@@ -706,7 +726,7 @@
 		const direct = !! items[ index ].hash && location.hash === '#' + items[ index ].hash; // opened by its link
 		const clean = () => location.href.split( '#' )[ 0 ];
 		function address( it ) {
-			if ( quiet ) {
+			if ( quiet || leaving ) {
 				return;
 			}
 			try {
@@ -723,7 +743,11 @@
 				}
 			} catch ( e ) {} // not allowed in some embedded pages
 		}
-		const onPop = () => {
+		const onPop = ( e ) => {
+			if ( e === ours ) {
+				address( items[ index ] ); // the step back of the lightbox closed just before this one: not the visitor's
+				return;
+			}
 			left = true;
 			close();
 		};
@@ -733,7 +757,7 @@
 			let done = false;
 			if ( sheet ) {
 				try {
-					await navigator.share( { title: items[ index ].caption || items[ index ].alt || document.title, url: link } );
+					await navigator.share( { title: named( items[ index ] ) || items[ index ].alt || document.title, url: link } );
 					return;
 				} catch ( e ) {
 					if ( e.name === 'AbortError' ) {
@@ -790,7 +814,7 @@
 		}
 		function openMenu() {
 			const it = items[ index ];
-			const values = [ clean() + '#' + it.hash, it.caption || it.alt || document.title, new URL( it.src, document.baseURI ).href ].map( encodeURIComponent );
+			const values = [ clean() + '#' + it.hash, named( it ) || it.alt || document.title, new URL( it.src, document.baseURI ).href ].map( encodeURIComponent );
 			stop();
 			menu.querySelectorAll( 'a' ).forEach( ( a ) => ( a.href = NETWORKS[ a.dataset.network ][ 1 ]( ...values ) ) );
 			toast.hidden = true;
@@ -929,8 +953,6 @@
 		const onPic = ( e ) => e.target === current;
 		// Safari on a phone sends no dblclick: two quick taps of a finger are counted here, for every browser.
 		let tap = null;
-		let touched = -1e4;
-		stage.addEventListener( 'dblclick', ( e ) => e.timeStamp - touched > 700 && onPic( e ) && toggleZoom( e.clientX, e.clientY ) );
 		dialog.addEventListener( 'keydown', ( e ) => {
 			const k = e.key;
 			if ( menu && ! menu.hidden && ! e.altKey && ! e.ctrlKey && ! e.metaKey ) {
@@ -974,12 +996,14 @@
 			e.preventDefault();
 		} );
 
-		// Mouse: drag to look around a zoomed photo, click beside the photo to close.
+		// Mouse: click the photo to zoom in and out, drag to look around it, click beside it to close.
 		// Touch: swipe to move between photos.
 		let from = null;
 		let moved = false;
+		let mouse = false; // the last press was of a mouse: a finger zooms with two taps
 		stage.addEventListener( 'pointerdown', ( e ) => {
 			moved = false;
+			mouse = e.pointerType === 'mouse';
 			from = e.target.closest( 'input, video, audio, iframe, [data-drag], .tsl-player' ) || e.button ? null : { x: e.clientX, y: e.clientY, left: stage.scrollLeft, top: stage.scrollTop, mouse: e.pointerType === 'mouse' };
 		} );
 		stage.addEventListener( 'pointermove', ( e ) => {
@@ -1001,7 +1025,6 @@
 				}
 			}
 			if ( from && ! from.mouse ) {
-				touched = e.timeStamp;
 				const twice = tap && ! moved && ! pinch && e.timeStamp - tap.t < 320 && Math.hypot( e.clientX - tap.x, e.clientY - tap.y ) < 30;
 				if ( twice && onPic( e ) ) {
 					toggleZoom( e.clientX, e.clientY );
@@ -1016,8 +1039,19 @@
 			// growing (it lands on the stage), is not a click beside the photo.
 			const g = ghost && ghost.getBoundingClientRect();
 			const onPhoto = g && e.clientX >= g.left && e.clientX <= g.right && e.clientY >= g.top && e.clientY <= g.bottom;
+			// Nor is a near miss of a button of the bar, which lies over the photo on low screens; nor the next click in the
+			// place where the large photo was, which is beside it now that it is small again.
+			const top = bar.getBoundingClientRect();
+			const onBar = e.clientY >= top.top && e.clientY <= top.bottom;
+			const again = out && Math.hypot( e.clientX - out.x, e.clientY - out.y ) < 30 && ( ! out.used || performance.now() - out.t < 1500 );
 			if ( e.target === stage && ! moved && scale === 1 && ! dismissed && ! onPhoto && e.detail < 2 ) {
-				close();
+				if ( again ) {
+					out.used = true;
+				} else if ( ! onBar ) {
+					close();
+				}
+			} else if ( mouse && onPic( e ) && ! moved && ! dismissed && e.detail === 1 ) {
+				toggleZoom( e.clientX, e.clientY ); // the second click of a double click does not undo it
 			}
 		} );
 
@@ -1090,6 +1124,11 @@
 			try {
 				if ( ! left && pushed ) {
 					left = true;
+					window.addEventListener( 'popstate', ( e ) => {
+						leaving = false;
+						ours = e;
+					}, { once: true, capture: true } );
+					leaving = true;
 					history.back();
 				} else if ( ! left && location.hash && items.some( ( it ) => it.hash && '#' + it.hash === location.hash ) ) {
 					history.replaceState( history.state, '', clean() );
